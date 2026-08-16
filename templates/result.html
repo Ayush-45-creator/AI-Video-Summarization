@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Video Toolkit - Results</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+
+body{
+background: radial-gradient(circle at top left,#0d1b2a,#010101);
+color:#e0e1dd;
+font-family:'Inter',sans-serif;
+min-height:100vh;
+}
+
+.glass-card{
+background:rgba(255,255,255,0.03);
+backdrop-filter:blur(12px);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:20px;
+box-shadow:0 8px 32px rgba(0,0,0,0.37);
+}
+
+.step-active{
+color:#4ade80;
+text-shadow:0 0 10px rgba(74,222,128,0.5);
+}
+
+.text-box{
+background:#020617;
+border:1px solid #1e293b;
+border-radius:12px;
+padding:20px;
+height:300px;
+overflow-y:auto;
+font-size:14px;
+color:#e5e7eb;
+}
+
+.btn{
+background:#22c55e;
+color:black;
+font-weight:600;
+padding:10px 20px;
+border-radius:8px;
+transition:0.2s;
+}
+
+.btn:hover{
+background:#16a34a;
+}
+
+</style>
+
+</head>
+
+
+<body class="p-8">
+
+<div class="max-w-6xl mx-auto">
+
+<!-- TITLE -->
+
+<div class="text-center mb-10">
+
+<span class="text-xs font-bold tracking-widest text-emerald-400 uppercase">
+AI Video Toolkit
+</span>
+
+<h1 class="text-4xl font-bold mt-2">
+Your Transcript is Ready
+</h1>
+
+<p class="text-gray-400 mt-2">
+Review and download your AI-generated transcription
+</p>
+
+</div>
+
+
+<!-- STEPS -->
+
+<div class="flex justify-center items-center space-x-8 mb-10 text-sm font-medium text-gray-500">
+
+<div class="flex items-center space-x-2">
+<span class="w-6 h-6 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">1</span>
+<span>Select Source</span>
+</div>
+
+<div class="h-px w-12 bg-gray-700"></div>
+
+<div class="flex items-center space-x-2">
+<span class="w-6 h-6 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">2</span>
+<span>AI Processing</span>
+</div>
+
+<div class="h-px w-12 bg-gray-700"></div>
+
+<div class="flex items-center space-x-2 step-active">
+<span class="w-6 h-6 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">3</span>
+<span>Review</span>
+</div>
+
+</div>
+
+
+<!-- RESULTS -->
+
+<div class="grid md:grid-cols-2 gap-8">
+
+    <!-- Transcript -->
+
+    <div class="glass-card p-6">
+
+        <div class="flex justify-between items-center mb-4">
+
+            <h3 class="text-lg font-semibold text-emerald-400">
+                Transcript
+            </h3>
+
+            <button
+                onclick="copyText('transcript')"
+                class="text-sm text-gray-400 hover:text-white">
+                Copy
+            </button>
+
+        </div>
+
+        <div id="transcript" class="text-box">
+            {{ transcript }}
+        </div>
+
+    </div>
+
+
+    <!-- Cleaned Text -->
+
+    <div class="glass-card p-6">
+
+        <div class="flex justify-between items-center mb-4">
+
+            <h3 class="text-lg font-semibold text-emerald-400">
+                Cleaned Text
+            </h3>
+
+            <button
+                onclick="copyText('clean')"
+                class="text-sm text-gray-400 hover:text-white">
+                Copy
+            </button>
+
+        </div>
+
+        <div id="clean" class="text-box">
+            {{ cleaned_text }}
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- DOWNLOAD BUTTONS -->
+
+<div class="mt-10 flex justify-center gap-6">
+
+<a href="/download?format=docx" class="btn">
+Download Word
+</a>
+
+<a href="/download?format=pdf" class="btn">
+Download PDF
+</a>
+
+<a href="/" class="px-6 py-3 border border-gray-600 rounded-lg hover:bg-white/10">
+Process Another Video
+</a>
+
+</div>
+
+
+</div>
+
+
+<script>
+
+lucide.createIcons();
+
+function copyText(id){
+
+let text=document.getElementById(id).innerText;
+
+navigator.clipboard.writeText(text);
+
+alert("Copied to clipboard!");
+
+}
+
+</script>
+
+</body>
+</html>

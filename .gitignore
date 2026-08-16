@@ -1,0 +1,42 @@
+﻿# Virtual environments
+.venv/
+.venv312/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables
+.env
+
+# VS Code
+.vscode/
+
+# Generated audio/video
+audio/
+uploads/
+*.mp4
+*.mp3
+*.wav
+*.part
+
+# Generated documents
+transcripts/
+outputs/
+output/
+temp/
+tmp/
+
+# Logs
+*.log
+
+# ML models
+*.pt
+*.pth
+*.bin
+*.onnx
+*.safetensors

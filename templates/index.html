@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Video Toolkit</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+
+<style>
+
+body{
+background: radial-gradient(circle at top left,#0d1b2a,#010101);
+color:#e0e1dd;
+font-family:'Inter',sans-serif;
+min-height:100vh;
+}
+
+.glass-card{
+background:rgba(255,255,255,0.03);
+backdrop-filter:blur(12px);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:20px;
+box-shadow:0 8px 32px rgba(0,0,0,0.37);
+}
+
+.glow-border:focus-within{
+border-color:#4ade80;
+box-shadow:0 0 15px rgba(74,222,128,0.3);
+}
+
+.step-active{
+color:#4ade80;
+text-shadow:0 0 10px rgba(74,222,128,0.5);
+}
+
+/* Loading overlay */
+
+#loadingOverlay{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.9);
+z-index:1000;
+align-items:center;
+justify-content:center;
+flex-direction:column;
+}
+
+.progress-bar{
+width:300px;
+height:10px;
+background:#1f2937;
+border-radius:10px;
+overflow:hidden;
+margin-top:20px;
+}
+
+.progress{
+height:100%;
+width:0%;
+background:#4ade80;
+animation:load 6s linear forwards;
+}
+
+@keyframes load{
+0%{width:0%;}
+100%{width:100%;}
+}
+
+</style>
+
+</head>
+
+<body class="p-8 flex items-center justify-center">
+
+
+<!-- Loading Screen -->
+
+<div id="loadingOverlay">
+
+<h2 class="text-2xl font-semibold">AI Processing Video...</h2>
+
+<div class="progress-bar">
+<div class="progress"></div>
+</div>
+
+<p class="mt-4 text-gray-400 text-sm">Transcribing audio with AI</p>
+
+</div>
+
+
+<div class="max-w-5xl w-full">
+
+<!-- Title -->
+
+<div class="text-center mb-12">
+
+<span class="text-xs font-bold tracking-widest text-emerald-400 uppercase">
+AI Video Toolkit
+</span>
+
+<h1 class="text-5xl font-extrabold mt-2 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white to-emerald-300">
+Transform videos into clean transcripts
+</h1>
+
+<p class="text-gray-400 text-lg">
+Instantly convert content into perfectly transcribed text.
+</p>
+
+</div>
+
+
+<!-- Steps -->
+
+<div class="flex justify-center items-center space-x-8 mb-10 text-sm font-medium text-gray-500">
+
+<div class="flex items-center space-x-2 step-active">
+<span class="w-6 h-6 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">1</span>
+<span>Select Source</span>
+</div>
+
+<div class="h-px w-12 bg-gray-700"></div>
+
+<div class="flex items-center space-x-2">
+<span class="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center text-xs">2</span>
+<span>AI Processing</span>
+</div>
+
+<div class="h-px w-12 bg-gray-700"></div>
+
+<div class="flex items-center space-x-2">
+<span class="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center text-xs">3</span>
+<span>Review</span>
+</div>
+
+</div>
+
+
+<!-- Main UI -->
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+
+<!-- Upload Video -->
+
+<form action="/upload" method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+
+<div onclick="document.getElementById('videoInput').click()"
+class="glass-card p-8 flex flex-col items-center justify-center border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 transition-all cursor-pointer group">
+
+<i data-lucide="upload-cloud" class="w-12 h-12 text-emerald-400 mb-4 group-hover:scale-110 transition-transform"></i>
+
+<h3 class="text-xl font-semibold mb-2">Select Local File</h3>
+
+<p class="text-gray-400 text-sm text-center mb-6">
+Drag & drop or click to browse
+</p>
+
+<input
+id="videoInput"
+type="file"
+name="video"
+accept="video/*"
+required
+class="hidden"
+/>
+
+<button
+type="submit"
+class="bg-white/10 hover:bg-white/20 px-6 py-2 rounded-full text-sm font-semibold transition-colors">
+Upload & Process
+</button>
+
+<p class="mt-4 text-[10px] text-gray-500 uppercase tracking-widest">
+Supports MP4, MOV, AVI
+</p>
+
+</div>
+
+</form>
+
+
+
+<!-- YouTube -->
+
+<form action="/youtube" method="POST" onsubmit="showLoading()">
+
+<div class="glass-card p-8">
+
+<div class="flex items-center space-x-2 mb-6 text-emerald-400">
+<i data-lucide="youtube" class="w-5 h-5"></i>
+<h3 class="text-xl font-semibold text-white">Process YouTube Link</h3>
+</div>
+
+<div class="space-y-4">
+
+<div class="relative glow-border transition-all">
+
+<input
+type="text"
+name="link"
+placeholder="https://www.youtube.com/watch?v=..."
+required
+class="w-full bg-black/40 border border-gray-700 rounded-lg py-3 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
+/>
+
+</div>
+
+<button
+type="submit"
+class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-3 rounded-lg transition-all shadow-[0_0_20px_rgba(74,222,128,0.2)]">
+Fetch and Process
+</button>
+
+</div>
+
+</div>
+
+</form>
+
+
+</div>
+
+
+<!-- Status -->
+
+<div class="mt-12 text-center">
+
+<div class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs text-emerald-400">
+
+<span class="relative flex h-2 w-2">
+
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+
+<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+
+</span>
+
+<span>System Ready for Input</span>
+
+</div>
+
+</div>
+
+</div>
+
+
+<script>
+
+lucide.createIcons();
+
+function showLoading(){
+
+document.getElementById("loadingOverlay").style.display="flex";
+
+}
+
+</script>
+
+</body>
+</html>

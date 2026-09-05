@@ -12,8 +12,8 @@ from audio_extractor import extract_audio
 from transcriber import transcribe_audio
 
 # IMPORTANT:
-# If your project uses text_preprocessing.py,
-# change this import accordingly.
+# If your project uses text_preprocessing.py instead,
+# the fallback import will be used.
 try:
     from text_cleaner import clean_text
 except ImportError:
@@ -76,7 +76,6 @@ os.makedirs(
 
 latest_transcript = ""
 latest_cleaned_text = ""
-
 latest_ai_result = {}
 
 
@@ -105,14 +104,14 @@ def process_transcript(
     global latest_cleaned_text
     global latest_ai_result
 
+    # --------------------------------------------------------
+    # TEXT CLEANING
+    # --------------------------------------------------------
+
     print()
     print("=" * 40)
     print("TEXT CLEANING")
     print("=" * 40)
-
-    # --------------------------------------------------------
-    # Clean transcript
-    # --------------------------------------------------------
 
     cleaned = clean_text(
         transcript
@@ -124,7 +123,7 @@ def process_transcript(
     print("Cleaning completed.")
 
     # --------------------------------------------------------
-    # Phase 2 AI
+    # PHASE 2 AI PROCESSING
     # --------------------------------------------------------
 
     print()
@@ -136,14 +135,10 @@ def process_transcript(
         cleaned
     )
 
-    print("Summary generated.")
-    print("Key points generated.")
-    print("Topics generated.")
-    print("Study notes generated.")
-    print("Quiz generated.")
+    print("Phase 2 result received successfully.")
 
     # --------------------------------------------------------
-    # Store result
+    # STORE RESULT
     # --------------------------------------------------------
 
     latest_transcript = transcript
@@ -151,7 +146,7 @@ def process_transcript(
     latest_ai_result = ai_result
 
     # --------------------------------------------------------
-    # Generate Word
+    # GENERATE WORD FILE
     # --------------------------------------------------------
 
     create_word_file(
@@ -161,7 +156,7 @@ def process_transcript(
     )
 
     # --------------------------------------------------------
-    # Generate PDF
+    # GENERATE PDF FILE
     # --------------------------------------------------------
 
     create_pdf_file(
@@ -171,7 +166,7 @@ def process_transcript(
     )
 
     # --------------------------------------------------------
-    # Result page
+    # RESULT PAGE
     # --------------------------------------------------------
 
     return render_template(
@@ -206,6 +201,11 @@ def process_transcript(
         quiz=ai_result.get(
             "quiz",
             []
+        ),
+
+        statistics=ai_result.get(
+            "statistics",
+            {}
         )
     )
 
@@ -222,6 +222,10 @@ def process_video():
 
     try:
 
+        # ----------------------------------------------------
+        # CHECK FILE
+        # ----------------------------------------------------
+
         if "video" not in request.files:
 
             return "No video file uploaded."
@@ -233,7 +237,7 @@ def process_video():
             return "Please select a video."
 
         # ----------------------------------------------------
-        # Unique filename
+        # UNIQUE FILE NAME
         # ----------------------------------------------------
 
         original_name = file.filename
@@ -267,7 +271,7 @@ def process_video():
         )
 
         # ----------------------------------------------------
-        # Extract audio
+        # EXTRACT AUDIO
         # ----------------------------------------------------
 
         audio_path = extract_audio(
@@ -275,7 +279,7 @@ def process_video():
         )
 
         # ----------------------------------------------------
-        # Whisper
+        # WHISPER TRANSCRIPTION
         # ----------------------------------------------------
 
         transcript = transcribe_audio(
@@ -283,7 +287,7 @@ def process_video():
         )
 
         # ----------------------------------------------------
-        # Phase 2
+        # PHASE 2 PROCESSING
         # ----------------------------------------------------
 
         return process_transcript(
@@ -323,7 +327,9 @@ def process_video():
 
             study_notes={},
 
-            quiz=[]
+            quiz=[],
+
+            statistics={}
         )
 
 
@@ -359,7 +365,7 @@ def process_youtube():
         )
 
         # ----------------------------------------------------
-        # Download
+        # DOWNLOAD YOUTUBE VIDEO
         # ----------------------------------------------------
 
         print()
@@ -372,7 +378,7 @@ def process_youtube():
         )
 
         # ----------------------------------------------------
-        # Audio
+        # EXTRACT AUDIO
         # ----------------------------------------------------
 
         audio_path = extract_audio(
@@ -380,7 +386,7 @@ def process_youtube():
         )
 
         # ----------------------------------------------------
-        # Whisper
+        # WHISPER TRANSCRIPTION
         # ----------------------------------------------------
 
         transcript = transcribe_audio(
@@ -388,7 +394,7 @@ def process_youtube():
         )
 
         # ----------------------------------------------------
-        # Phase 2
+        # PHASE 2 PROCESSING
         # ----------------------------------------------------
 
         return process_transcript(
@@ -404,6 +410,7 @@ def process_youtube():
         print("=" * 40)
 
         print(
+            "ERROR:",
             str(e)
         )
 
@@ -427,7 +434,9 @@ def process_youtube():
 
             study_notes={},
 
-            quiz=[]
+            quiz=[],
+
+            statistics={}
         )
 
 
@@ -448,13 +457,17 @@ def create_word_file(
 
     document = Document()
 
+    # --------------------------------------------------------
+    # TITLE
+    # --------------------------------------------------------
+
     document.add_heading(
         "AI Video Study Assistant",
         level=1
     )
 
     # --------------------------------------------------------
-    # Transcript
+    # TRANSCRIPT
     # --------------------------------------------------------
 
     document.add_heading(
@@ -467,7 +480,7 @@ def create_word_file(
     )
 
     # --------------------------------------------------------
-    # Cleaned Text
+    # CLEANED TEXT
     # --------------------------------------------------------
 
     document.add_heading(
@@ -480,7 +493,7 @@ def create_word_file(
     )
 
     # --------------------------------------------------------
-    # Summary
+    # AI SUMMARY
     # --------------------------------------------------------
 
     document.add_heading(
@@ -496,7 +509,7 @@ def create_word_file(
     )
 
     # --------------------------------------------------------
-    # Key Points
+    # KEY POINTS
     # --------------------------------------------------------
 
     document.add_heading(
@@ -515,7 +528,7 @@ def create_word_file(
         )
 
     # --------------------------------------------------------
-    # Topics
+    # IMPORTANT TOPICS
     # --------------------------------------------------------
 
     document.add_heading(
@@ -534,7 +547,7 @@ def create_word_file(
         )
 
     # --------------------------------------------------------
-    # Study Notes
+    # STUDY NOTES
     # --------------------------------------------------------
 
     study_notes = ai_result.get(
@@ -565,7 +578,26 @@ def create_word_file(
         )
 
     # --------------------------------------------------------
-    # Quiz
+    # IMPORTANT TERMS
+    # --------------------------------------------------------
+
+    document.add_heading(
+        "Important Terms",
+        level=3
+    )
+
+    for term in study_notes.get(
+        "important_terms",
+        []
+    ):
+
+        document.add_paragraph(
+            term,
+            style="List Bullet"
+        )
+
+    # --------------------------------------------------------
+    # QUIZ
     # --------------------------------------------------------
 
     document.add_heading(
@@ -599,6 +631,44 @@ def create_word_file(
             + question["answer"]
         )
 
+    # --------------------------------------------------------
+    # CONTENT STATISTICS
+    # --------------------------------------------------------
+
+    statistics = ai_result.get(
+        "statistics",
+        {}
+    )
+
+    document.add_heading(
+        "Content Statistics",
+        level=2
+    )
+
+    document.add_paragraph(
+        f"Word Count: "
+        f"{statistics.get('word_count', 0)}"
+    )
+
+    document.add_paragraph(
+        f"Sentence Count: "
+        f"{statistics.get('sentence_count', 0)}"
+    )
+
+    document.add_paragraph(
+        f"Unique Word Count: "
+        f"{statistics.get('unique_word_count', 0)}"
+    )
+
+    document.add_paragraph(
+        f"Estimated Reading Time: "
+        f"{statistics.get('reading_time_minutes', 0)} minutes"
+    )
+
+    # --------------------------------------------------------
+    # SAVE
+    # --------------------------------------------------------
+
     document.save(
         path
     )
@@ -630,7 +700,7 @@ def create_pdf_file(
     content = []
 
     # --------------------------------------------------------
-    # Title
+    # TITLE
     # --------------------------------------------------------
 
     content.append(
@@ -645,7 +715,7 @@ def create_pdf_file(
     )
 
     # --------------------------------------------------------
-    # Transcript
+    # TRANSCRIPT
     # --------------------------------------------------------
 
     content.append(
@@ -674,7 +744,7 @@ def create_pdf_file(
     )
 
     # --------------------------------------------------------
-    # Cleaned Text
+    # CLEANED TEXT
     # --------------------------------------------------------
 
     content.append(
@@ -703,7 +773,7 @@ def create_pdf_file(
     )
 
     # --------------------------------------------------------
-    # Summary
+    # SUMMARY
     # --------------------------------------------------------
 
     content.append(
@@ -735,7 +805,7 @@ def create_pdf_file(
     )
 
     # --------------------------------------------------------
-    # Key Points
+    # KEY POINTS
     # --------------------------------------------------------
 
     content.append(
@@ -763,7 +833,7 @@ def create_pdf_file(
     )
 
     # --------------------------------------------------------
-    # Topics
+    # TOPICS
     # --------------------------------------------------------
 
     content.append(
@@ -791,7 +861,85 @@ def create_pdf_file(
     )
 
     # --------------------------------------------------------
-    # Quiz
+    # STUDY NOTES
+    # --------------------------------------------------------
+
+    study_notes = ai_result.get(
+        "study_notes",
+        {}
+    )
+
+    content.append(
+        Paragraph(
+            "<b>Study Notes</b>",
+            styles["Heading2"]
+        )
+    )
+
+    safe_overview = escape(
+        study_notes.get(
+            "overview",
+            ""
+        )
+    ).replace(
+        "\n",
+        "<br/>"
+    )
+
+    content.append(
+        Paragraph(
+            safe_overview,
+            styles["BodyText"]
+        )
+    )
+
+    content.append(
+        Spacer(1, 10)
+    )
+
+    for point in study_notes.get(
+        "key_points",
+        []
+    ):
+
+        content.append(
+            Paragraph(
+                "• "
+                + escape(point),
+                styles["BodyText"]
+            )
+        )
+
+    content.append(
+        Spacer(1, 10)
+    )
+
+    content.append(
+        Paragraph(
+            "<b>Important Terms</b>",
+            styles["Heading3"]
+        )
+    )
+
+    for term in study_notes.get(
+        "important_terms",
+        []
+    ):
+
+        content.append(
+            Paragraph(
+                "• "
+                + escape(term),
+                styles["BodyText"]
+            )
+        )
+
+    content.append(
+        Spacer(1, 15)
+    )
+
+    # --------------------------------------------------------
+    # QUIZ
     # --------------------------------------------------------
 
     content.append(
@@ -845,6 +993,79 @@ def create_pdf_file(
         content.append(
             Spacer(1, 8)
         )
+
+    # --------------------------------------------------------
+    # STATISTICS
+    # --------------------------------------------------------
+
+    statistics = ai_result.get(
+        "statistics",
+        {}
+    )
+
+    content.append(
+        Paragraph(
+            "<b>Content Statistics</b>",
+            styles["Heading2"]
+        )
+    )
+
+    content.append(
+        Paragraph(
+            "Word Count: "
+            + str(
+                statistics.get(
+                    "word_count",
+                    0
+                )
+            ),
+            styles["BodyText"]
+        )
+    )
+
+    content.append(
+        Paragraph(
+            "Sentence Count: "
+            + str(
+                statistics.get(
+                    "sentence_count",
+                    0
+                )
+            ),
+            styles["BodyText"]
+        )
+    )
+
+    content.append(
+        Paragraph(
+            "Unique Word Count: "
+            + str(
+                statistics.get(
+                    "unique_word_count",
+                    0
+                )
+            ),
+            styles["BodyText"]
+        )
+    )
+
+    content.append(
+        Paragraph(
+            "Estimated Reading Time: "
+            + str(
+                statistics.get(
+                    "reading_time_minutes",
+                    0
+                )
+            )
+            + " minutes",
+            styles["BodyText"]
+        )
+    )
+
+    # --------------------------------------------------------
+    # BUILD PDF
+    # --------------------------------------------------------
 
     pdf.build(
         content
@@ -908,7 +1129,7 @@ def download_pdf():
 
 
 # ============================================================
-# RUN
+# RUN APPLICATION
 # ============================================================
 
 if __name__ == "__main__":

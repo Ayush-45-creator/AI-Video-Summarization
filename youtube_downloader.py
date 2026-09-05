@@ -2,7 +2,6 @@ import os
 import uuid
 import yt_dlp
 
-
 UPLOAD_FOLDER = "uploads"
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -24,11 +23,31 @@ def download_youtube_video(url):
     )
 
     ydl_opts = {
-        "format": "18",
+        # Best available MP4 video + M4A audio
+        "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+
         "outtmpl": output_template,
+
+        "merge_output_format": "mp4",
+
         "noplaylist": True,
+
         "quiet": False,
+
         "no_warnings": False,
+
+        "retries": 5,
+
+        "fragment_retries": 5,
+
+        "http_headers": {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 "
+                "(KHTML, like Gecko) "
+                "Chrome/151.0.0.0 Safari/537.36"
+            )
+        }
     }
 
     try:
@@ -40,24 +59,58 @@ def download_youtube_video(url):
                 download=True
             )
 
-            downloaded_file = ydl.prepare_filename(info)
+            if not info:
+                raise Exception(
+                    "Could not extract YouTube video information."
+                )
 
-            # Format 18 is normally mp4
-            if os.path.exists(downloaded_file):
-                video_path = downloaded_file
+            prepared_path = ydl.prepare_filename(info)
 
-            else:
-                base, _ = os.path.splitext(downloaded_file)
+            base_path = os.path.splitext(
+                prepared_path
+            )[0]
 
-                possible_mp4 = base + ".mp4"
+            possible_files = [
+                base_path + ".mp4",
+                prepared_path
+            ]
 
-                if os.path.exists(possible_mp4):
-                    video_path = possible_mp4
+            video_path = None
 
-                else:
-                    raise FileNotFoundError(
-                        "Downloaded YouTube video could not be located."
-                    )
+            for file_path in possible_files:
+
+                if os.path.exists(file_path):
+
+                    video_path = file_path
+                    break
+
+            if video_path is None:
+
+                # Search uploads folder for our UUID
+                for filename in os.listdir(
+                    UPLOAD_FOLDER
+                ):
+
+                    if unique_id in filename:
+
+                        possible_path = os.path.join(
+                            UPLOAD_FOLDER,
+                            filename
+                        )
+
+                        if os.path.isfile(
+                            possible_path
+                        ):
+
+                            video_path = possible_path
+                            break
+
+            if video_path is None:
+
+                raise FileNotFoundError(
+                    "Downloaded YouTube video "
+                    "could not be located."
+                )
 
         print("\n----------------------------------------")
         print("YouTube download completed.")
@@ -71,7 +124,9 @@ def download_youtube_video(url):
         print("\n========================================")
         print("YOUTUBE DOWNLOAD ERROR")
         print("========================================")
-        print(str(e))
+
+        print("ERROR:", str(e))
+
         print("========================================\n")
 
         raise Exception(

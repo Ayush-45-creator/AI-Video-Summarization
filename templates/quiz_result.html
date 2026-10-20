@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Quiz Result - AI Video Study Assistant</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+
+            background:
+                radial-gradient(
+                    circle at top left,
+                    #0d1b2a,
+                    transparent 40%
+                ),
+                radial-gradient(
+                    circle at bottom right,
+                    #052e1b,
+                    transparent 35%
+                ),
+                #010101;
+
+            color: #e0e1dd;
+
+            font-family:
+                'Inter',
+                Arial,
+                sans-serif;
+
+            min-height: 100vh;
+        }
+
+
+        /* =========================================================
+           GLASS CARD
+        ========================================================= */
+
+        .glass-card {
+
+            background:
+                rgba(255, 255, 255, 0.035);
+
+            backdrop-filter:
+                blur(14px);
+
+            -webkit-backdrop-filter:
+                blur(14px);
+
+            border:
+                1px solid rgba(255, 255, 255, 0.10);
+
+            border-radius:
+                20px;
+
+            box-shadow:
+                0 8px 32px
+                rgba(0, 0, 0, 0.37);
+
+        }
+
+
+        /* =========================================================
+           HEADER
+        ========================================================= */
+
+        .brand {
+
+            color: #4ade80;
+
+            font-size: 12px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.15em;
+
+            text-transform: uppercase;
+        }
+
+
+        .main-title {
+
+            color: #f8fafc;
+
+            font-size: 32px;
+
+            font-weight: 800;
+
+            line-height: 1.2;
+        }
+
+
+        .subtitle {
+
+            color: #9ca3af;
+
+            line-height: 1.7;
+        }
+
+
+        /* =========================================================
+           SCORE
+        ========================================================= */
+
+        .score-card {
+
+            position: relative;
+
+            overflow: hidden;
+
+            text-align: center;
+
+            padding: 35px 25px;
+        }
+
+
+        .score-glow {
+
+            position: absolute;
+
+            width: 220px;
+
+            height: 220px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(34, 197, 94, 0.08);
+
+            filter: blur(45px);
+
+            top: -90px;
+
+            left: 50%;
+
+            transform:
+                translateX(-50%);
+        }
+
+
+        .score-circle {
+
+            position: relative;
+
+            width: 170px;
+
+            height: 170px;
+
+            border-radius: 50%;
+
+            margin: 0 auto 22px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            background:
+                radial-gradient(
+                    circle,
+                    #020617 58%,
+                    transparent 59%
+                );
+
+            border:
+                8px solid
+                rgba(34, 197, 94, 0.18);
+
+            box-shadow:
+                0 0 45px
+                rgba(34, 197, 94, 0.12);
+        }
+
+
+        .score-value {
+
+            color: #4ade80;
+
+            font-size: 42px;
+
+            font-weight: 900;
+
+            line-height: 1;
+        }
+
+
+        .score-total {
+
+            color: #9ca3af;
+
+            font-size: 14px;
+
+            margin-top: 5px;
+        }
+
+
+        .score-message {
+
+            color: #f3f4f6;
+
+            font-size: 20px;
+
+            font-weight: 700;
+
+            margin-bottom: 7px;
+        }
+
+
+        /* =========================================================
+           STAT CARDS
+        ========================================================= */
+
+        .stat-card {
+
+            background:
+                rgba(255, 255, 255, 0.035);
+
+            border:
+                1px solid
+                rgba(255, 255, 255, 0.08);
+
+            border-radius: 14px;
+
+            padding: 20px;
+
+            text-align: center;
+
+            transition:
+                all 0.2s ease;
+        }
+
+
+        .stat-card:hover {
+
+            border-color:
+                rgba(74, 222, 128, 0.22);
+
+            transform:
+                translateY(-2px);
+        }
+
+
+        .stat-number {
+
+            color: #4ade80;
+
+            font-size: 28px;
+
+            font-weight: 800;
+        }
+
+
+        .stat-label {
+
+            color: #9ca3af;
+
+            font-size: 13px;
+
+            margin-top: 4px;
+        }
+
+
+        /* =========================================================
+           SECTION TITLE
+        ========================================================= */
+
+        .section-title {
+
+            color: #4ade80;
+
+            font-size: 20px;
+
+            font-weight: 700;
+        }
+
+
+        /* =========================================================
+           PROGRESS
+        ========================================================= */
+
+        .progress-container {
+
+            width: 100%;
+
+            height: 10px;
+
+            background:
+                #020617;
+
+            border:
+                1px solid #1e293b;
+
+            border-radius: 999px;
+
+            overflow: hidden;
+        }
+
+
+        .progress-bar {
+
+            height: 100%;
+
+            background:
+                #22c55e;
+
+            border-radius: 999px;
+
+            transition:
+                width 0.5s ease;
+        }
+
+
+        /* =========================================================
+           QUESTION REVIEW
+        ========================================================= */
+
+        .review-card {
+
+            background:
+                #020617;
+
+            border:
+                1px solid #1e293b;
+
+            border-radius: 14px;
+
+            padding: 20px;
+
+            margin-bottom: 16px;
+
+            transition:
+                border-color 0.2s ease;
+        }
+
+
+        .review-card.correct {
+
+            border-color:
+                rgba(34, 197, 94, 0.28);
+        }
+
+
+        .review-card.incorrect {
+
+            border-color:
+                rgba(239, 68, 68, 0.28);
+        }
+
+
+        .question-number {
+
+            width: 38px;
+
+            height: 38px;
+
+            min-width: 38px;
+
+            border-radius: 10px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-weight: 800;
+        }
+
+
+        .question-number.correct {
+
+            color: #4ade80;
+
+            background:
+                rgba(34, 197, 94, 0.10);
+
+            border:
+                1px solid
+                rgba(34, 197, 94, 0.20);
+        }
+
+
+        .question-number.incorrect {
+
+            color: #f87171;
+
+            background:
+                rgba(239, 68, 68, 0.10);
+
+            border:
+                1px solid
+                rgba(239, 68, 68, 0.20);
+        }
+
+
+        .answer-box {
+
+            border-radius: 10px;
+
+            padding: 12px 14px;
+
+            margin-top: 10px;
+
+            font-size: 14px;
+
+            line-height: 1.6;
+        }
+
+
+        .your-answer {
+
+            background:
+                rgba(59, 130, 246, 0.06);
+
+            border:
+                1px solid
+                rgba(59, 130, 246, 0.18);
+
+            color: #bfdbfe;
+        }
+
+
+        .correct-answer {
+
+            background:
+                rgba(34, 197, 94, 0.06);
+
+            border:
+                1px solid
+                rgba(34, 197, 94, 0.18);
+
+            color: #bbf7d0;
+        }
+
+
+        .wrong-answer {
+
+            background:
+                rgba(239, 68, 68, 0.06);
+
+            border:
+                1px solid
+                rgba(239, 68, 68, 0.18);
+
+            color: #fecaca;
+        }
+
+
+        .unanswered {
+
+            color: #9ca3af;
+
+            background:
+                rgba(255, 255, 255, 0.025);
+
+            border:
+                1px solid
+                rgba(255, 255, 255, 0.08);
+        }
+
+
+        /* =========================================================
+           BUTTONS
+        ========================================================= */
+
+        .btn {
+
+            background:
+                #22c55e;
+
+            color:
+                #000;
+
+            font-weight:
+                700;
+
+            padding:
+                12px 24px;
+
+            border-radius:
+                10px;
+
+            transition:
+                all 0.2s ease;
+
+            display:
+                inline-flex;
+
+            align-items:
+                center;
+
+            justify-content:
+                center;
+
+            gap:
+                8px;
+        }
+
+
+        .btn:hover {
+
+            background:
+                #16a34a;
+
+            transform:
+                translateY(-2px);
+
+            box-shadow:
+                0 8px 20px
+                rgba(34, 197, 94, 0.20);
+        }
+
+
+        .outline-btn {
+
+            color:
+                #e5e7eb;
+
+            border:
+                1px solid #475569;
+
+            padding:
+                12px 24px;
+
+            border-radius:
+                10px;
+
+            transition:
+                all 0.2s ease;
+
+            display:
+                inline-flex;
+
+            align-items:
+                center;
+
+            justify-content:
+                center;
+
+            gap:
+                8px;
+        }
+
+
+        .outline-btn:hover {
+
+            background:
+                rgba(255, 255, 255, 0.07);
+
+            border-color:
+                #64748b;
+        }
+
+
+        /* =========================================================
+           BADGE
+        ========================================================= */
+
+        .result-badge {
+
+            display:
+                inline-flex;
+
+            align-items:
+                center;
+
+            gap:
+                7px;
+
+            padding:
+                7px 13px;
+
+            border-radius:
+                999px;
+
+            font-size:
+                12px;
+
+            font-weight:
+                700;
+        }
+
+
+        .badge-correct {
+
+            color:
+                #86efac;
+
+            background:
+                rgba(34, 197, 94, 0.10);
+
+            border:
+                1px solid
+                rgba(74, 222, 128, 0.20);
+        }
+
+
+        .badge-incorrect {
+
+            color:
+                #fca5a5;
+
+            background:
+                rgba(239, 68, 68, 0.10);
+
+            border:
+                1px solid
+                rgba(239, 68, 68, 0.20);
+        }
+
+
+        .badge-unanswered {
+
+            color:
+                #9ca3af;
+
+            background:
+                rgba(255, 255, 255, 0.05);
+
+            border:
+                1px solid
+                rgba(255, 255, 255, 0.10);
+        }
+
+
+        /* =========================================================
+           MOBILE
+        ========================================================= */
+
+        @media (max-width: 640px) {
+
+            .main-title {
+
+                font-size: 26px;
+            }
+
+
+            .score-circle {
+
+                width: 145px;
+
+                height: 145px;
+            }
+
+
+            .score-value {
+
+                font-size: 36px;
+            }
+
+
+            .review-card {
+
+                padding: 16px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body class="p-4 md:p-8">
+
+<div class="max-w-6xl mx-auto">
+
+
+    <!-- =========================================================
+         HEADER
+    ========================================================= -->
+
+    <div class="text-center mb-10">
+
+        <div class="brand">
+            AI Video Study Assistant
+        </div>
+
+        <h1 class="main-title mt-3">
+            Quiz Result
+        </h1>
+
+        <p class="subtitle mt-3">
+            Review your performance and identify the topics
+            that need more revision.
+        </p>
+
+    </div>
+
+
+    <!-- =========================================================
+         SCORE CARD
+    ========================================================= -->
+
+    <div class="glass-card score-card">
+
+        <div class="score-glow"></div>
+
+        <div class="score-circle">
+
+            <div>
+
+                <div class="score-value">
+                    {{ score }}
+                </div>
+
+                <div class="score-total">
+                    / {{ total }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        {% set percentage =
+            ((score / total) * 100)|round|int
+            if total and total > 0
+            else 0
+        %}
+
+
+        {% if percentage >= 80 %}
+
+            <div class="score-message">
+                Excellent Work!
+            </div>
+
+            <p class="subtitle">
+                You have demonstrated a strong understanding
+                of the video content.
+            </p>
+
+        {% elif percentage >= 60 %}
+
+            <div class="score-message">
+                Good Job!
+            </div>
+
+            <p class="subtitle">
+                You have understood many of the important concepts.
+            </p>
+
+        {% elif percentage >= 40 %}
+
+            <div class="score-message">
+                Keep Practicing
+            </div>
+
+            <p class="subtitle">
+                Review the study notes and try the quiz again.
+            </p>
+
+        {% else %}
+
+            <div class="score-message">
+                More Revision Needed
+            </div>
+
+            <p class="subtitle">
+                Go through the study material carefully and
+                attempt the quiz again.
+            </p>
+
+        {% endif %}
+
+
+        <!-- SCORE PERCENTAGE -->
+
+        <div class="max-w-xl mx-auto mt-7">
+
+            <div class="flex justify-between text-xs mb-2">
+
+                <span class="text-gray-500">
+                    Overall Score
+                </span>
+
+                <span class="text-emerald-400 font-semibold">
+                    {{ percentage }}%
+                </span>
+
+            </div>
+
+
+            <div class="progress-container">
+
+                <div
+                    class="progress-bar"
+                    style="width: {{ percentage }}%;"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         STATISTICS
+    ========================================================= -->
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+
+
+        <!-- SCORE -->
+
+        <div class="stat-card">
+
+            <div class="stat-number">
+                {{ score }}
+            </div>
+
+            <div class="stat-label">
+                Correct
+            </div>
+
+        </div>
+
+
+        <!-- TOTAL -->
+
+        <div class="stat-card">
+
+            <div class="stat-number">
+                {{ total }}
+            </div>
+
+            <div class="stat-label">
+                Total Questions
+            </div>
+
+        </div>
+
+
+        <!-- INCORRECT -->
+
+        <div class="stat-card">
+
+            <div class="stat-number">
+
+                {% if incorrect is defined %}
+
+                    {{ incorrect }}
+
+                {% else %}
+
+                    {{ total - score }}
+
+                {% endif %}
+
+            </div>
+
+            <div class="stat-label">
+                Incorrect
+            </div>
+
+        </div>
+
+
+        <!-- PERCENTAGE -->
+
+        <div class="stat-card">
+
+            <div class="stat-number">
+                {{ percentage }}%
+            </div>
+
+            <div class="stat-label">
+                Score
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         ANSWER REVIEW
+    ========================================================= -->
+
+    <div class="glass-card p-6 mt-8">
+
+
+        <div class="flex items-center gap-3 mb-6">
+
+            <div
+                class="
+                    w-10
+                    h-10
+                    rounded-lg
+                    bg-emerald-500/10
+                    flex
+                    items-center
+                    justify-center
+                "
+            >
+
+                <i
+                    data-lucide="clipboard-check"
+                    class="text-emerald-400"
+                ></i>
+
+            </div>
+
+
+            <div>
+
+                <h2 class="section-title">
+                    Answer Review
+                </h2>
+
+                <p class="text-sm text-gray-500">
+                    Review each question and your selected answer
+                </p>
+
+            </div>
+
+        </div>
+
+
+        {% if questions %}
+
+            {% for question in questions %}
+
+                {% set user_answer =
+                    question.user_answer
+                    if question.user_answer is defined
+                    else question.selected_answer
+                %}
+
+                {% set correct_answer =
+                    question.answer
+                    if question.answer is defined
+                    else question.correct_answer
+                %}
+
+
+                {% set is_correct =
+                    user_answer is not none
+                    and user_answer|string|trim
+                    == correct_answer|string|trim
+                %}
+
+
+                <div
+                    class="
+                        review-card
+                        {% if is_correct %}
+                            correct
+                        {% else %}
+                            incorrect
+                        {% endif %}
+                    "
+                >
+
+
+                    <!-- QUESTION HEADER -->
+
+                    <div class="flex items-start gap-4">
+
+
+                        <div
+                            class="
+                                question-number
+                                {% if is_correct %}
+                                    correct
+                                {% else %}
+                                    incorrect
+                                {% endif %}
+                            "
+                        >
+
+                            {{ loop.index }}
+
+                        </div>
+
+
+                        <div class="flex-1">
+
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+
+                                <span class="text-xs text-gray-500 uppercase tracking-wider font-bold">
+                                    Question {{ loop.index }}
+                                </span>
+
+
+                                {% if is_correct %}
+
+                                    <span class="result-badge badge-correct">
+
+                                        <i
+                                            data-lucide="check"
+                                            class="w-3 h-3"
+                                        ></i>
+
+                                        Correct
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="result-badge badge-incorrect">
+
+                                        <i
+                                            data-lucide="x"
+                                            class="w-3 h-3"
+                                        ></i>
+
+                                        Incorrect
+
+                                    </span>
+
+                                {% endif %}
+
+                            </div>
+
+
+                            <h3
+                                class="
+                                    text-white
+                                    font-semibold
+                                    leading-7
+                                "
+                            >
+
+                                {{ question.question }}
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ANSWER INFORMATION -->
+
+                    <div class="mt-5">
+
+
+                        {% if user_answer %}
+
+                            <div
+                                class="
+                                    answer-box
+                                    {% if is_correct %}
+                                        correct-answer
+                                    {% else %}
+                                        wrong-answer
+                                    {% endif %}
+                                "
+                            >
+
+                                <div class="font-semibold mb-1">
+
+                                    Your Answer
+
+                                </div>
+
+                                <div>
+
+                                    {{ user_answer }}
+
+                                </div>
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="answer-box unanswered">
+
+                                <div class="font-semibold mb-1">
+
+                                    Your Answer
+
+                                </div>
+
+                                <div>
+
+                                    Not answered
+
+                                </div>
+
+                            </div>
+
+                        {% endif %}
+
+
+                        {% if not is_correct %}
+
+                            <div class="answer-box correct-answer">
+
+                                <div class="font-semibold mb-1">
+
+                                    Correct Answer
+
+                                </div>
+
+                                <div>
+
+                                    {{ correct_answer }}
+
+                                </div>
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+
+        {% else %}
+
+            <div class="text-center py-10">
+
+                <div
+                    class="
+                        w-12
+                        h-12
+                        rounded-xl
+                        bg-yellow-500/10
+                        text-yellow-400
+                        flex
+                        items-center
+                        justify-center
+                        mx-auto
+                        mb-4
+                    "
+                >
+
+                    <i
+                        data-lucide="info"
+                        class="w-6 h-6"
+                    ></i>
+
+                </div>
+
+
+                <p class="text-gray-400">
+
+                    No question review data is available.
+
+                </p>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- =========================================================
+         ACTION BUTTONS
+    ========================================================= -->
+
+    <div
+        class="
+            flex
+            flex-wrap
+            justify-center
+            gap-3
+            mt-8
+            mb-6
+        "
+    >
+
+
+        <!-- RETAKE QUIZ -->
+
+        <a
+            href="{{ url_for('quiz_page') }}"
+            class="btn"
+        >
+
+            <i
+                data-lucide="rotate-ccw"
+                class="w-4 h-4"
+            ></i>
+
+            Retake Quiz
+
+        </a>
+
+
+        <!-- BACK TO RESULTS -->
+
+        <a
+            href="{{ url_for('result') }}"
+            class="outline-btn"
+        >
+
+            <i
+                data-lucide="file-text"
+                class="w-4 h-4"
+            ></i>
+
+            Study Report
+
+        </a>
+
+
+        <!-- PROCESS ANOTHER -->
+
+        <a
+            href="{{ url_for('home') }}"
+            class="outline-btn"
+        >
+
+            <i
+                data-lucide="refresh-cw"
+                class="w-4 h-4"
+            ></i>
+
+            Process Another Video
+
+        </a>
+
+    </div>
+
+
+    <!-- FOOTER -->
+
+    <div class="text-center text-xs text-gray-600 pb-4">
+
+        AI Video Study Assistant
+
+    </div>
+
+</div>
+
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+<script>
+
+    lucide.createIcons();
+
+</script>
+
+
+</body>
+
+</html>

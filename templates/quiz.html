@@ -1,0 +1,1991 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>AI Video Study Assistant - Quiz</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+
+            margin: 0;
+
+            min-height: 100vh;
+
+            color: #e5e7eb;
+
+            font-family:
+                Inter,
+                Arial,
+                sans-serif;
+
+            background:
+                radial-gradient(
+                    circle at top left,
+                    #0d1b2a,
+                    transparent 40%
+                ),
+                radial-gradient(
+                    circle at bottom right,
+                    #052e1b,
+                    transparent 35%
+                ),
+                #010101;
+        }
+
+
+        /* =========================================================
+           MAIN CONTAINER
+        ========================================================= */
+
+        .page-container {
+
+            width: 100%;
+
+            max-width: 1000px;
+
+            margin: 0 auto;
+
+            padding: 32px 16px 80px;
+        }
+
+
+        /* =========================================================
+           GLASS CARD
+        ========================================================= */
+
+        .glass-card {
+
+            background:
+                rgba(255,255,255,0.035);
+
+            backdrop-filter:
+                blur(14px);
+
+            -webkit-backdrop-filter:
+                blur(14px);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.10);
+
+            border-radius: 22px;
+
+            box-shadow:
+                0 8px 32px
+                rgba(0,0,0,0.37);
+        }
+
+
+        /* =========================================================
+           HEADER
+        ========================================================= */
+
+        .brand {
+
+            color: #4ade80;
+
+            font-size: 12px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.16em;
+
+            text-transform: uppercase;
+        }
+
+
+        .main-title {
+
+            margin-top: 8px;
+
+            color: #f8fafc;
+
+            font-size: 32px;
+
+            font-weight: 800;
+
+            line-height: 1.2;
+        }
+
+
+        .main-subtitle {
+
+            margin-top: 10px;
+
+            color: #94a3b8;
+
+            line-height: 1.7;
+        }
+
+
+        /* =========================================================
+           STUDENT INFORMATION
+        ========================================================= */
+
+        .section-title {
+
+            color: #4ade80;
+
+            font-size: 20px;
+
+            font-weight: 800;
+        }
+
+
+        .section-description {
+
+            margin-top: 4px;
+
+            color: #64748b;
+
+            font-size: 13px;
+
+            line-height: 1.6;
+        }
+
+
+        .form-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+
+            gap: 16px;
+
+            margin-top: 20px;
+        }
+
+
+        .form-group {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 7px;
+        }
+
+
+        .form-label {
+
+            color: #cbd5e1;
+
+            font-size: 13px;
+
+            font-weight: 600;
+        }
+
+
+        .form-input {
+
+            width: 100%;
+
+            padding:
+                12px
+                14px;
+
+            color: #f8fafc;
+
+            background:
+                #020617;
+
+            border:
+                1px solid
+                #334155;
+
+            border-radius: 11px;
+
+            outline: none;
+
+            transition:
+                border-color 0.2s ease,
+                box-shadow 0.2s ease;
+        }
+
+
+        .form-input::placeholder {
+
+            color: #64748b;
+        }
+
+
+        .form-input:focus {
+
+            border-color:
+                #22c55e;
+
+            box-shadow:
+                0 0 0 3px
+                rgba(34,197,94,0.10);
+        }
+
+
+        /* =========================================================
+           QUIZ PROGRESS
+        ========================================================= */
+
+        .progress-card {
+
+            margin-top: 24px;
+
+            padding: 18px;
+
+            background:
+                rgba(255,255,255,0.035);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.08);
+
+            border-radius: 15px;
+
+            position: sticky;
+
+            top: 12px;
+
+            z-index: 20;
+
+            backdrop-filter:
+                blur(15px);
+        }
+
+
+        .progress-top {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            gap: 12px;
+        }
+
+
+        .progress-label {
+
+            color: #cbd5e1;
+
+            font-size: 14px;
+
+            font-weight: 700;
+        }
+
+
+        .progress-count {
+
+            color: #4ade80;
+
+            font-size: 14px;
+
+            font-weight: 800;
+        }
+
+
+        .progress-track {
+
+            width: 100%;
+
+            height: 8px;
+
+            margin-top: 12px;
+
+            overflow: hidden;
+
+            background:
+                #1e293b;
+
+            border-radius: 999px;
+        }
+
+
+        .progress-fill {
+
+            width: 0%;
+
+            height: 100%;
+
+            background:
+                #22c55e;
+
+            border-radius: 999px;
+
+            transition:
+                width 0.25s ease;
+        }
+
+
+        /* =========================================================
+           QUIZ CARD
+        ========================================================= */
+
+        .quiz-card {
+
+            margin-top: 20px;
+
+            padding: 22px;
+
+            background:
+                #020617;
+
+            border:
+                1px solid
+                #1e293b;
+
+            border-radius: 17px;
+
+            transition:
+                border-color 0.2s ease,
+                box-shadow 0.2s ease;
+        }
+
+
+        .quiz-card:hover {
+
+            border-color:
+                rgba(74,222,128,0.25);
+        }
+
+
+        .quiz-card.answered {
+
+            border-color:
+                rgba(34,197,94,0.30);
+        }
+
+
+        /* =========================================================
+           QUESTION HEADER
+        ========================================================= */
+
+        .question-header {
+
+            display: flex;
+
+            align-items: flex-start;
+
+            gap: 14px;
+
+            margin-bottom: 20px;
+        }
+
+
+        .question-number {
+
+            flex-shrink: 0;
+
+            width: 42px;
+
+            height: 42px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: #4ade80;
+
+            font-weight: 800;
+
+            background:
+                rgba(34,197,94,0.10);
+
+            border:
+                1px solid
+                rgba(74,222,128,0.20);
+
+            border-radius: 12px;
+        }
+
+
+        .question-label {
+
+            margin-bottom: 4px;
+
+            color: #4ade80;
+
+            font-size: 11px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.12em;
+
+            text-transform: uppercase;
+        }
+
+
+        .question-text {
+
+            color: #f8fafc;
+
+            font-size: 17px;
+
+            font-weight: 700;
+
+            line-height: 1.7;
+        }
+
+
+        /* =========================================================
+           OPTIONS
+        ========================================================= */
+
+        .options-container {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 10px;
+        }
+
+
+        .option-label {
+
+            position: relative;
+
+            display: flex;
+
+            align-items: flex-start;
+
+            gap: 12px;
+
+            width: 100%;
+
+            padding: 14px 15px;
+
+            cursor: pointer;
+
+            user-select: none;
+
+            background:
+                rgba(255,255,255,0.035);
+
+            border:
+                1px solid
+                #334155;
+
+            border-radius: 12px;
+
+            transition:
+                background 0.2s ease,
+                border-color 0.2s ease,
+                transform 0.15s ease;
+        }
+
+
+        .option-label:hover {
+
+            background:
+                rgba(74,222,128,0.06);
+
+            border-color:
+                rgba(74,222,128,0.45);
+
+            transform:
+                translateY(-1px);
+        }
+
+
+        .option-radio {
+
+            position: absolute;
+
+            width: 1px;
+
+            height: 1px;
+
+            opacity: 0;
+
+            pointer-events: none;
+        }
+
+
+        .radio-circle {
+
+            flex-shrink: 0;
+
+            width: 20px;
+
+            height: 20px;
+
+            margin-top: 2px;
+
+            border:
+                2px solid
+                #64748b;
+
+            border-radius: 50%;
+
+            position: relative;
+
+            transition:
+                all 0.2s ease;
+        }
+
+
+        .option-radio:checked
+        + .radio-circle {
+
+            background:
+                #4ade80;
+
+            border-color:
+                #4ade80;
+
+            box-shadow:
+                0 0 0 4px
+                rgba(74,222,128,0.10);
+        }
+
+
+        .option-radio:checked
+        + .radio-circle::after {
+
+            content: "";
+
+            position: absolute;
+
+            width: 6px;
+
+            height: 6px;
+
+            top: 50%;
+
+            left: 50%;
+
+            transform:
+                translate(-50%, -50%);
+
+            background:
+                #020617;
+
+            border-radius: 50%;
+        }
+
+
+        .option-letter {
+
+            flex-shrink: 0;
+
+            width: 30px;
+
+            height: 30px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            color: #94a3b8;
+
+            font-size: 13px;
+
+            font-weight: 800;
+
+            border:
+                1px solid
+                #475569;
+
+            border-radius: 8px;
+
+            transition:
+                all 0.2s ease;
+        }
+
+
+        .option-content {
+
+            flex: 1;
+
+            color: #d1d5db;
+
+            line-height: 1.7;
+
+            padding-top: 3px;
+        }
+
+
+        .option-label.selected {
+
+            background:
+                rgba(34,197,94,0.10);
+
+            border-color:
+                #22c55e;
+
+            box-shadow:
+                0 0 0 1px
+                rgba(34,197,94,0.10);
+        }
+
+
+        .option-label.selected
+        .option-letter {
+
+            color: #020617;
+
+            background:
+                #22c55e;
+
+            border-color:
+                #22c55e;
+        }
+
+
+        .option-label.selected
+        .option-content {
+
+            color: #f8fafc;
+        }
+
+
+        /* =========================================================
+           QUESTION STATUS
+        ========================================================= */
+
+        .question-status {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 7px;
+
+            margin-top: 14px;
+
+            color: #64748b;
+
+            font-size: 12px;
+
+            font-weight: 600;
+        }
+
+
+        .question-status.answered {
+
+            color: #4ade80;
+        }
+
+
+        .status-dot {
+
+            width: 7px;
+
+            height: 7px;
+
+            flex-shrink: 0;
+
+            background:
+                #64748b;
+
+            border-radius: 50%;
+        }
+
+
+        .question-status.answered
+        .status-dot {
+
+            background:
+                #4ade80;
+
+            box-shadow:
+                0 0 8px
+                rgba(74,222,128,0.60);
+        }
+
+
+        /* =========================================================
+           BUTTONS
+        ========================================================= */
+
+        .button-row {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 12px;
+
+            margin-top: 28px;
+        }
+
+
+        .btn {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 8px;
+
+            padding:
+                13px
+                22px;
+
+            color: #020617;
+
+            background:
+                #22c55e;
+
+            border: none;
+
+            border-radius: 11px;
+
+            font-weight: 800;
+
+            cursor: pointer;
+
+            transition:
+                all 0.2s ease;
+        }
+
+
+        .btn:hover {
+
+            background:
+                #16a34a;
+
+            transform:
+                translateY(-2px);
+
+            box-shadow:
+                0 8px 20px
+                rgba(34,197,94,0.20);
+        }
+
+
+        .btn-secondary {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 8px;
+
+            padding:
+                13px
+                22px;
+
+            color: #e5e7eb;
+
+            background:
+                transparent;
+
+            border:
+                1px solid
+                #475569;
+
+            border-radius: 11px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            transition:
+                all 0.2s ease;
+        }
+
+
+        .btn-secondary:hover {
+
+            background:
+                rgba(255,255,255,0.06);
+
+            border-color:
+                #64748b;
+        }
+
+
+        /* =========================================================
+           SUBMIT WARNING
+        ========================================================= */
+
+        .submit-note {
+
+            margin-top: 12px;
+
+            color: #64748b;
+
+            font-size: 12px;
+
+            line-height: 1.6;
+        }
+
+
+        /* =========================================================
+           EMPTY STATE
+        ========================================================= */
+
+        .empty-state {
+
+            padding: 40px 20px;
+
+            text-align: center;
+
+            background:
+                rgba(255,255,255,0.025);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.08);
+
+            border-radius: 16px;
+        }
+
+
+        .empty-icon {
+
+            width: 52px;
+
+            height: 52px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            margin:
+                0 auto 14px;
+
+            color: #fbbf24;
+
+            background:
+                rgba(245,158,11,0.10);
+
+            border-radius: 13px;
+        }
+
+
+        .empty-title {
+
+            color: #e5e7eb;
+
+            font-weight: 800;
+        }
+
+
+        .empty-text {
+
+            max-width: 600px;
+
+            margin: 8px auto 0;
+
+            color: #64748b;
+
+            font-size: 14px;
+
+            line-height: 1.7;
+        }
+
+
+        /* =========================================================
+           MOBILE
+        ========================================================= */
+
+        @media (max-width: 700px) {
+
+            .page-container {
+
+                padding:
+                    22px
+                    12px
+                    60px;
+            }
+
+
+            .main-title {
+
+                font-size: 26px;
+            }
+
+
+            .form-grid {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+
+            .progress-card {
+
+                position: relative;
+
+                top: auto;
+            }
+
+
+            .quiz-card {
+
+                padding: 17px;
+            }
+
+
+            .question-text {
+
+                font-size: 15px;
+            }
+
+
+            .button-row {
+
+                flex-direction: column;
+            }
+
+
+            .btn,
+            .btn-secondary {
+
+                width: 100%;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="page-container">
+
+
+    <!-- =========================================================
+         HEADER
+    ========================================================== -->
+
+    <div class="text-center mb-8">
+
+        <div class="brand">
+            AI Video Study Assistant
+        </div>
+
+        <h1 class="main-title">
+            Test Your Understanding
+        </h1>
+
+        <p class="main-subtitle">
+            Answer the questions based on the video content.
+            Your selected answers will remain saved while you scroll.
+        </p>
+
+    </div>
+
+
+    <!-- =========================================================
+         MAIN CARD
+    ========================================================== -->
+
+    <div class="glass-card p-5 md:p-7">
+
+
+        <!-- =====================================================
+             STUDENT INFORMATION
+        ====================================================== -->
+
+        <div>
+
+            <h2 class="section-title">
+                Student Information
+            </h2>
+
+            <p class="section-description">
+                Enter your details before submitting the quiz.
+            </p>
+
+
+            <form
+                id="quiz-form"
+                method="POST"
+                action="{{ url_for('submit_quiz') }}"
+            >
+
+
+                <div class="form-grid">
+
+
+                    <!-- NAME -->
+
+                    <div class="form-group">
+
+                        <label
+                            class="form-label"
+                            for="name"
+                        >
+                            Full Name
+                        </label>
+
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            class="form-input"
+                            placeholder="Enter your full name"
+                            autocomplete="name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- BRANCH -->
+
+                    <div class="form-group">
+
+                        <label
+                            class="form-label"
+                            for="branch"
+                        >
+                            Branch
+                        </label>
+
+                        <input
+                            type="text"
+                            id="branch"
+                            name="branch"
+                            class="form-input"
+                            placeholder="e.g. CSE AIML"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- ROLL NUMBER -->
+
+                    <div class="form-group">
+
+                        <label
+                            class="form-label"
+                            for="roll_no"
+                        >
+                            Roll Number
+                        </label>
+
+                        <input
+                            type="text"
+                            id="roll_no"
+                            name="roll_no"
+                            class="form-input"
+                            placeholder="Enter roll number"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- YEAR / SEM -->
+
+                    <div class="form-group">
+
+                        <label
+                            class="form-label"
+                            for="year_sem"
+                        >
+                            Year / Semester
+                        </label>
+
+                        <input
+                            type="text"
+                            id="year_sem"
+                            name="year_sem"
+                            class="form-input"
+                            placeholder="e.g. Third Year / Sem 5"
+                            required
+                        >
+
+                    </div>
+
+
+                </div>
+
+
+                <!-- =================================================
+                     PROGRESS
+                ================================================== -->
+
+                {% if quiz and quiz|length > 0 %}
+
+                <div class="progress-card">
+
+                    <div class="progress-top">
+
+                        <span class="progress-label">
+                            Quiz Progress
+                        </span>
+
+                        <span
+                            id="quiz-progress-text"
+                            class="progress-count"
+                        >
+                            0 / {{ quiz|length }} answered
+                        </span>
+
+                    </div>
+
+
+                    <div class="progress-track">
+
+                        <div
+                            id="quiz-progress-fill"
+                            class="progress-fill"
+                        ></div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     QUESTIONS
+                ================================================== -->
+
+                <div id="quiz-questions">
+
+
+                    {% for question in quiz %}
+
+                        {% set question_index = loop.index0 %}
+
+                        <div
+                            class="quiz-card"
+                            data-question="{{ question_index }}"
+                        >
+
+
+                            <!-- QUESTION HEADER -->
+
+                            <div class="question-header">
+
+
+                                <div class="question-number">
+
+                                    {{ question_index + 1 }}
+
+                                </div>
+
+
+                                <div class="flex-1">
+
+
+                                    <div class="question-label">
+
+                                        Question
+                                        {{ question_index + 1 }}
+
+                                    </div>
+
+
+                                    <div class="question-text">
+
+                                        {{ question.question }}
+
+                                    </div>
+
+
+                                </div>
+
+
+                            </div>
+
+
+                            <!-- =================================================
+                                 OPTIONS
+
+                                 IMPORTANT:
+                                 value="{{ option }}" is intentional.
+
+                                 app.py compares the submitted answer
+                                 with the actual answer text.
+                            ================================================== -->
+
+                            <div class="options-container">
+
+
+                                {% for option in question.options %}
+
+                                    {% set option_index = loop.index0 %}
+
+                                    {% if option_index == 0 %}
+
+                                        {% set option_letter = "A" %}
+
+                                    {% elif option_index == 1 %}
+
+                                        {% set option_letter = "B" %}
+
+                                    {% elif option_index == 2 %}
+
+                                        {% set option_letter = "C" %}
+
+                                    {% elif option_index == 3 %}
+
+                                        {% set option_letter = "D" %}
+
+                                    {% else %}
+
+                                        {% set option_letter = option_index + 1 %}
+
+                                    {% endif %}
+
+
+                                    <label
+                                        class="option-label"
+                                        for="question_{{ question_index }}_{{ option_index }}"
+                                    >
+
+
+                                        <input
+                                            type="radio"
+                                            class="option-radio"
+                                            id="question_{{ question_index }}_{{ option_index }}"
+                                            name="question_{{ question_index }}"
+                                            value="{{ option }}"
+                                            data-question="{{ question_index }}"
+                                            data-option="{{ option_index }}"
+                                        >
+
+
+                                        <span class="radio-circle"></span>
+
+
+                                        <span class="option-letter">
+
+                                            {{ option_letter }}
+
+                                        </span>
+
+
+                                        <span class="option-content">
+
+                                            {{ option }}
+
+                                        </span>
+
+
+                                    </label>
+
+                                {% endfor %}
+
+
+                            </div>
+
+
+                            <!-- =================================================
+                                 STATUS
+                            ================================================== -->
+
+                            <div
+                                class="question-status"
+                                data-status="{{ question_index }}"
+                            >
+
+                                <span class="status-dot"></span>
+
+                                <span class="status-text">
+                                    Not answered
+                                </span>
+
+                            </div>
+
+
+                        </div>
+
+                    {% endfor %}
+
+
+                </div>
+
+
+                <!-- =================================================
+                     SUBMIT
+                ================================================== -->
+
+                <div class="button-row">
+
+
+                    <button
+                        type="submit"
+                        id="submit-button"
+                        class="btn"
+                    >
+
+                        <i
+                            data-lucide="send"
+                            class="w-4 h-4"
+                        ></i>
+
+                        Submit Quiz
+
+                    </button>
+
+
+                    <button
+                        type="button"
+                        id="clear-button"
+                        class="btn-secondary"
+                    >
+
+                        <i
+                            data-lucide="rotate-ccw"
+                            class="w-4 h-4"
+                        ></i>
+
+                        Clear Answers
+
+                    </button>
+
+
+                </div>
+
+
+                <p class="submit-note">
+
+                    Your answers are kept in this browser while you work
+                    through the quiz. They will be submitted when you click
+                    "Submit Quiz".
+
+                </p>
+
+
+                {% else %}
+
+
+                    <!-- =================================================
+                         EMPTY STATE
+                    ================================================== -->
+
+                    <div class="empty-state mt-6">
+
+
+                        <div class="empty-icon">
+
+                            <i
+                                data-lucide="info"
+                                class="w-6 h-6"
+                            ></i>
+
+                        </div>
+
+
+                        <div class="empty-title">
+
+                            Quiz Not Available
+
+                        </div>
+
+
+                        <div class="empty-text">
+
+                            There was not enough reliable information in the
+                            transcript to generate meaningful quiz questions.
+
+                            The system does not create random questions when
+                            the transcript does not contain enough factual
+                            information.
+
+                        </div>
+
+
+                    </div>
+
+
+                {% endif %}
+
+
+            </form>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+
+<!-- =============================================================
+     JAVASCRIPT
+============================================================== -->
+
+<script>
+
+
+    /* =========================================================
+       LUCIDE ICONS
+    ========================================================== */
+
+    if (
+        typeof lucide !== "undefined"
+    ) {
+
+        lucide.createIcons();
+
+    }
+
+
+    /* =========================================================
+       STORAGE KEY
+       
+       A unique key is generated for this quiz page.
+
+       We use the number of questions so that the browser does
+       not accidentally restore answers from a completely
+       different quiz with a different number of questions.
+    ========================================================== */
+
+    const quizStorageKey =
+        "ai_video_quiz_answers_{{ quiz|length if quiz else 0 }}";
+
+
+    /* =========================================================
+       GET ALL QUESTIONS
+    ========================================================== */
+
+    function getQuizCards() {
+
+        return document.querySelectorAll(
+            ".quiz-card[data-question]"
+        );
+
+    }
+
+
+    /* =========================================================
+       GET SAVED ANSWERS
+    ========================================================== */
+
+    function getSavedAnswers() {
+
+        try {
+
+            const saved =
+                localStorage.getItem(
+                    quizStorageKey
+                );
+
+            if (!saved) {
+
+                return {};
+
+            }
+
+            const parsed =
+                JSON.parse(saved);
+
+            if (
+                typeof parsed !== "object"
+                ||
+                parsed === null
+            ) {
+
+                return {};
+
+            }
+
+            return parsed;
+
+        } catch (error) {
+
+            console.warn(
+                "Could not read saved quiz answers:",
+                error
+            );
+
+            return {};
+
+        }
+
+    }
+
+
+    /* =========================================================
+       SAVE ANSWERS
+    ========================================================== */
+
+    function saveAnswers() {
+
+        const answers = {};
+
+
+        document
+            .querySelectorAll(
+                ".option-radio:checked"
+            )
+            .forEach(
+                function(radio) {
+
+                    const questionIndex =
+                        radio.dataset.question;
+
+                    answers[questionIndex] =
+                        radio.value;
+
+                }
+            );
+
+
+        try {
+
+            localStorage.setItem(
+                quizStorageKey,
+                JSON.stringify(answers)
+            );
+
+        } catch (error) {
+
+            console.warn(
+                "Could not save quiz answers:",
+                error
+            );
+
+        }
+
+    }
+
+
+    /* =========================================================
+       RESTORE ANSWERS
+       
+       IMPORTANT:
+       This function runs only when the page loads.
+       
+       It does NOT run while scrolling.
+       It does NOT rebuild the quiz.
+       It does NOT replace the radio buttons.
+    ========================================================== */
+
+    function restoreAnswers() {
+
+        const savedAnswers =
+            getSavedAnswers();
+
+
+        Object.keys(
+            savedAnswers
+        ).forEach(
+            function(questionIndex) {
+
+                const savedValue =
+                    savedAnswers[
+                        questionIndex
+                    ];
+
+
+                const radios =
+                    document.querySelectorAll(
+                        `input.option-radio[data-question="${questionIndex}"]`
+                    );
+
+
+                radios.forEach(
+                    function(radio) {
+
+                        if (
+                            radio.value ===
+                            savedValue
+                        ) {
+
+                            radio.checked =
+                                true;
+
+                        }
+
+                    }
+                );
+
+            }
+        );
+
+
+        updateQuizUI();
+
+    }
+
+
+    /* =========================================================
+       UPDATE QUESTION UI
+    ========================================================== */
+
+    function updateQuizUI() {
+
+        const cards =
+            getQuizCards();
+
+
+        let answeredQuestions = 0;
+
+
+        cards.forEach(
+            function(card) {
+
+                const questionIndex =
+                    card.dataset.question;
+
+
+                const selected =
+                    card.querySelector(
+                        `input[name="question_${questionIndex}"]:checked`
+                    );
+
+
+                const status =
+                    card.querySelector(
+                        ".question-status"
+                    );
+
+
+                const statusText =
+                    card.querySelector(
+                        ".status-text"
+                    );
+
+
+                const optionLabels =
+                    card.querySelectorAll(
+                        ".option-label"
+                    );
+
+
+                optionLabels.forEach(
+                    function(label) {
+
+                        label.classList.remove(
+                            "selected"
+                        );
+
+                    }
+                );
+
+
+                if (selected) {
+
+                    answeredQuestions++;
+
+
+                    const selectedLabel =
+                        selected.closest(
+                            ".option-label"
+                        );
+
+
+                    if (selectedLabel) {
+
+                        selectedLabel.classList.add(
+                            "selected"
+                        );
+
+                    }
+
+
+                    card.classList.add(
+                        "answered"
+                    );
+
+
+                    if (status) {
+
+                        status.classList.add(
+                            "answered"
+                        );
+
+                    }
+
+
+                    if (statusText) {
+
+                        statusText.textContent =
+                            "Answered";
+
+                    }
+
+                } else {
+
+                    card.classList.remove(
+                        "answered"
+                    );
+
+
+                    if (status) {
+
+                        status.classList.remove(
+                            "answered"
+                        );
+
+                    }
+
+
+                    if (statusText) {
+
+                        statusText.textContent =
+                            "Not answered";
+
+                    }
+
+                }
+
+            }
+        );
+
+
+        updateProgress(
+            answeredQuestions,
+            cards.length
+        );
+
+    }
+
+
+    /* =========================================================
+       UPDATE PROGRESS
+    ========================================================== */
+
+    function updateProgress(
+        answered,
+        total
+    ) {
+
+        const progressText =
+            document.getElementById(
+                "quiz-progress-text"
+            );
+
+
+        const progressFill =
+            document.getElementById(
+                "quiz-progress-fill"
+            );
+
+
+        if (progressText) {
+
+            progressText.textContent =
+                `${answered} / ${total} answered`;
+
+        }
+
+
+        if (progressFill) {
+
+            const percentage =
+                total > 0
+                    ? (
+                        answered /
+                        total
+                    ) * 100
+                    : 0;
+
+
+            progressFill.style.width =
+                `${percentage}%`;
+
+        }
+
+    }
+
+
+    /* =========================================================
+       RADIO CHANGE EVENT
+       
+       When the user selects an option:
+       
+       1. Save it
+       2. Update the selected styling
+       3. Update progress
+       
+       Nothing is reloaded.
+    ========================================================== */
+
+    document.addEventListener(
+        "change",
+        function(event) {
+
+            if (
+                !event.target
+                ||
+                !event.target.classList.contains(
+                    "option-radio"
+                )
+            ) {
+
+                return;
+
+            }
+
+
+            saveAnswers();
+
+            updateQuizUI();
+
+        }
+    );
+
+
+    /* =========================================================
+       CLEAR ANSWERS
+    ========================================================== */
+
+    const clearButton =
+        document.getElementById(
+            "clear-button"
+        );
+
+
+    if (clearButton) {
+
+        clearButton.addEventListener(
+            "click",
+            function() {
+
+                const confirmed =
+                    window.confirm(
+                        "Are you sure you want to clear all selected answers?"
+                    );
+
+
+                if (!confirmed) {
+
+                    return;
+
+                }
+
+
+                document
+                    .querySelectorAll(
+                        ".option-radio"
+                    )
+                    .forEach(
+                        function(radio) {
+
+                            radio.checked =
+                                false;
+
+                        }
+                    );
+
+
+                try {
+
+                    localStorage.removeItem(
+                        quizStorageKey
+                    );
+
+                } catch (error) {
+
+                    console.warn(
+                        "Could not clear saved answers:",
+                        error
+                    );
+
+                }
+
+
+                updateQuizUI();
+
+            }
+        );
+
+    }
+
+
+    /* =========================================================
+       FORM SUBMISSION
+       
+       Make sure the latest selected answers are saved before
+       Flask receives the POST request.
+    ========================================================== */
+
+    const quizForm =
+        document.getElementById(
+            "quiz-form"
+        );
+
+
+    if (quizForm) {
+
+        quizForm.addEventListener(
+            "submit",
+            function() {
+
+                saveAnswers();
+
+            }
+        );
+
+    }
+
+
+    /* =========================================================
+       PAGE LOAD
+       
+       Restore answers only once.
+    ========================================================== */
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        function() {
+
+            restoreAnswers();
+
+        }
+    );
+
+
+    /* =========================================================
+       INITIALIZATION FALLBACK
+       
+       Because this script is at the bottom of the page,
+       DOM elements already exist. This also handles cases
+       where DOMContentLoaded has already fired.
+    ========================================================== */
+
+    if (
+        document.readyState ===
+        "loading"
+    ) {
+
+        // DOMContentLoaded will handle initialization.
+
+    } else {
+
+        restoreAnswers();
+
+    }
+
+
+</script>
+
+
+</body>
+
+</html>

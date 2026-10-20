@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Processing | AI Video Study Assistant</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+</head>
+
+
+<body class="bg-slate-950 text-white min-h-screen">
+
+<div class="min-h-screen flex items-center justify-center px-6">
+
+    <div class="w-full max-w-2xl">
+
+
+        <!-- =====================================================
+             HEADER
+        ====================================================== -->
+
+        <div class="text-center mb-10">
+
+            <div
+                class="inline-flex items-center justify-center
+                       w-16 h-16 rounded-2xl
+                       bg-emerald-500/10
+                       border border-emerald-500/20
+                       mb-6"
+            >
+
+                <span class="text-3xl">
+                    🤖
+                </span>
+
+            </div>
+
+
+            <h1 class="text-3xl font-bold">
+                AI Video Study Assistant
+            </h1>
+
+
+            <p class="text-slate-400 mt-3">
+                Your video is being processed by AI.
+            </p>
+
+        </div>
+
+
+        <!-- =====================================================
+             PROCESSING CARD
+        ====================================================== -->
+
+        <div
+            class="bg-slate-900
+                   border border-slate-800
+                   rounded-2xl
+                   p-8"
+        >
+
+            <div class="text-center">
+
+                <div
+                    id="status-icon"
+                    class="text-4xl mb-5"
+                >
+                    ⚙️
+                </div>
+
+
+                <h2
+                    id="status-title"
+                    class="text-xl font-semibold"
+                >
+                    Processing your video...
+                </h2>
+
+
+                <p
+                    id="status-message"
+                    class="text-slate-400 mt-2"
+                >
+                    Please wait while AI analyzes your video.
+                </p>
+
+            </div>
+
+
+            <!-- =================================================
+                 PROGRESS
+            ================================================== -->
+
+            <div class="mt-8">
+
+                <div class="flex justify-between mb-2">
+
+                    <span class="text-sm text-slate-400">
+                        Progress
+                    </span>
+
+
+                    <span
+                        id="progress-text"
+                        class="text-sm text-emerald-400 font-semibold"
+                    >
+                        0%
+                    </span>
+
+                </div>
+
+
+                <div
+                    class="w-full
+                           h-3
+                           bg-slate-800
+                           rounded-full
+                           overflow-hidden"
+                >
+
+                    <div
+                        id="progress-bar"
+                        class="h-full
+                               bg-emerald-500
+                               rounded-full
+                               transition-all
+                               duration-500"
+                        style="width: 0%"
+                    ></div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 STEPS
+            ================================================== -->
+
+            <div class="mt-8 space-y-3">
+
+                <div
+                    id="step-transcription"
+                    class="flex items-center gap-3
+                           text-slate-500"
+                >
+
+                    <span>○</span>
+
+                    <span>
+                        Transcribing video
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="step-cleaning"
+                    class="flex items-center gap-3
+                           text-slate-500"
+                >
+
+                    <span>○</span>
+
+                    <span>
+                        Cleaning transcript
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="step-ai"
+                    class="flex items-center gap-3
+                           text-slate-500"
+                >
+
+                    <span>○</span>
+
+                    <span>
+                        Generating study material
+                    </span>
+
+                </div>
+
+
+                <div
+                    id="step-quiz"
+                    class="flex items-center gap-3
+                           text-slate-500"
+                >
+
+                    <span>○</span>
+
+                    <span>
+                        Generating quiz
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 NOTIFICATION INFORMATION
+            ================================================== -->
+
+            <div
+                id="notification-box"
+                class="mt-8
+                       bg-emerald-500/5
+                       border border-emerald-500/10
+                       rounded-xl
+                       p-4"
+            >
+
+                <div class="flex gap-3">
+
+                    <span
+                        id="notification-icon"
+                        class="text-xl"
+                    >
+                        🔔
+                    </span>
+
+                    <div>
+
+                        <p
+                            id="notification-title"
+                            class="font-medium"
+                        >
+                            You can switch tabs
+                        </p>
+
+                        <p
+                            id="notification-message"
+                            class="text-sm text-slate-400 mt-1"
+                        >
+                            We'll notify you when your AI study
+                            report is ready.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 MANUAL RESULT BUTTON
+            ================================================== -->
+
+            <div
+                id="result-button-container"
+                class="hidden mt-6 text-center"
+            >
+
+                <a
+                    id="result-button"
+                    href="#"
+                    class="inline-flex items-center justify-center
+                           px-6 py-3
+                           rounded-xl
+                           bg-emerald-500
+                           hover:bg-emerald-400
+                           text-slate-950
+                           font-semibold
+                           transition"
+                >
+                    View Study Report
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+/* ============================================================
+   JOB ID
+============================================================ */
+
+const jobId = "{{ job_id }}";
+
+
+/* ============================================================
+   VARIABLES
+============================================================ */
+
+let notificationShown = false;
+
+let processingFinished = false;
+
+let resultUrl = null;
+
+let pollingTimer = null;
+
+
+/* ============================================================
+   NOTIFICATION SUPPORT
+============================================================ */
+
+function notificationsSupported() {
+
+    return (
+        "Notification" in window
+    );
+
+}
+
+
+/* ============================================================
+   UPDATE NOTIFICATION UI
+============================================================ */
+
+function updateNotificationUI(
+    title,
+    message,
+    icon = "🔔"
+) {
+
+    const titleElement =
+        document.getElementById(
+            "notification-title"
+        );
+
+    const messageElement =
+        document.getElementById(
+            "notification-message"
+        );
+
+    const iconElement =
+        document.getElementById(
+            "notification-icon"
+        );
+
+
+    if (titleElement) {
+
+        titleElement.innerText =
+            title;
+
+    }
+
+
+    if (messageElement) {
+
+        messageElement.innerText =
+            message;
+
+    }
+
+
+    if (iconElement) {
+
+        iconElement.innerText =
+            icon;
+
+    }
+
+}
+
+
+/* ============================================================
+   REQUEST NOTIFICATION PERMISSION
+============================================================ */
+
+async function requestNotificationPermission() {
+
+    if (
+        !notificationsSupported()
+    ) {
+
+        updateNotificationUI(
+            "Browser notifications unavailable",
+            "Your browser does not support desktop notifications. Keep this tab open to see when processing finishes.",
+            "⚠️"
+        );
+
+        return false;
+
+    }
+
+
+    /*
+     * Already allowed
+     */
+
+    if (
+        Notification.permission === "granted"
+    ) {
+
+        updateNotificationUI(
+            "Notifications enabled",
+            "You can safely switch to another tab. We'll notify you when processing is complete.",
+            "🔔"
+        );
+
+        return true;
+
+    }
+
+
+    /*
+     * Permission already denied
+     */
+
+    if (
+        Notification.permission === "denied"
+    ) {
+
+        updateNotificationUI(
+            "Notifications are blocked",
+            "You can switch tabs, but your browser will not show a notification. Enable notifications for this site in browser settings.",
+            "⚠️"
+        );
+
+        return false;
+
+    }
+
+
+    /*
+     * Ask the browser
+     */
+
+    try {
+
+        const permission =
+            await Notification.requestPermission();
+
+
+        if (
+            permission === "granted"
+        ) {
+
+            updateNotificationUI(
+                "Notifications enabled",
+                "You can safely switch to another tab. We'll notify you when processing is complete.",
+                "🔔"
+            );
+
+            return true;
+
+        }
+
+
+        if (
+            permission === "denied"
+        ) {
+
+            updateNotificationUI(
+                "Notifications blocked",
+                "Enable notifications for this site if you want completion alerts.",
+                "⚠️"
+            );
+
+            return false;
+
+        }
+
+
+        updateNotificationUI(
+            "Notification permission not granted",
+            "You can still keep this tab open while processing continues.",
+            "ℹ️"
+        );
+
+        return false;
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Notification permission error:",
+            error
+        );
+
+        updateNotificationUI(
+            "Notification permission unavailable",
+            "Your browser did not allow notification permission to be requested.",
+            "⚠️"
+        );
+
+        return false;
+
+    }
+
+}
+
+
+/* ============================================================
+   SHOW COMPLETION NOTIFICATION
+============================================================ */
+
+function showCompletionNotification(
+    resultUrl
+) {
+
+    /*
+     * Prevent duplicate notifications
+     */
+
+    if (
+        notificationShown
+    ) {
+
+        return;
+
+    }
+
+
+    notificationShown =
+        true;
+
+
+    /*
+     * Browser does not support notifications
+     */
+
+    if (
+        !notificationsSupported()
+    ) {
+
+        return;
+
+    }
+
+
+    /*
+     * Permission not granted
+     */
+
+    if (
+        Notification.permission !== "granted"
+    ) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const notification =
+            new Notification(
+                "AI Study Report is Ready! 🎉",
+                {
+                    body:
+                        "Your video has been processed successfully. Click here to view your study report.",
+
+                    icon:
+                        "/static/favicon.ico",
+
+                    tag:
+                        "ai-video-study-complete",
+
+                    requireInteraction:
+                        true
+                }
+            );
+
+
+        notification.onclick =
+            function() {
+
+                window.focus();
+
+
+                if (
+                    resultUrl
+                ) {
+
+                    window.location.href =
+                        resultUrl;
+
+                }
+
+
+                notification.close();
+
+            };
+
+
+        /*
+         * Also close notification if it
+         * disappears automatically.
+         */
+
+        notification.onclose =
+            function() {
+
+                console.log(
+                    "Completion notification closed."
+                );
+
+            };
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Unable to show notification:",
+            error
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   UPDATE PROGRESS
+============================================================ */
+
+function updateProgress(
+    data
+) {
+
+    const progress =
+        Number(
+            data.progress || 0
+        );
+
+
+    const progressBar =
+        document.getElementById(
+            "progress-bar"
+        );
+
+
+    const progressText =
+        document.getElementById(
+            "progress-text"
+        );
+
+
+    const statusMessage =
+        document.getElementById(
+            "status-message"
+        );
+
+
+    if (
+        progressBar
+    ) {
+
+        progressBar.style.width =
+            progress + "%";
+
+    }
+
+
+    if (
+        progressText
+    ) {
+
+        progressText.innerText =
+            progress + "%";
+
+    }
+
+
+    if (
+        data.message &&
+        statusMessage
+    ) {
+
+        statusMessage.innerText =
+            data.message;
+
+    }
+
+
+    updateSteps(
+        progress,
+        data.message || ""
+    );
+
+}
+
+
+/* ============================================================
+   UPDATE PROCESSING STEPS
+============================================================ */
+
+function updateSteps(
+    progress,
+    message
+) {
+
+    const text =
+        message.toLowerCase();
+
+
+    if (
+        progress >= 10
+    ) {
+
+        markStep(
+            "step-transcription"
+        );
+
+    }
+
+
+    if (
+        progress >= 45 ||
+        text.includes("clean")
+    ) {
+
+        markStep(
+            "step-cleaning"
+        );
+
+    }
+
+
+    if (
+        progress >= 60 ||
+        text.includes("summary") ||
+        text.includes("study")
+    ) {
+
+        markStep(
+            "step-ai"
+        );
+
+    }
+
+
+    if (
+        progress >= 85 ||
+        text.includes("quiz")
+    ) {
+
+        markStep(
+            "step-quiz"
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   MARK STEP COMPLETE
+============================================================ */
+
+function markStep(
+    id
+) {
+
+    const element =
+        document.getElementById(
+            id
+        );
+
+
+    if (!element) {
+
+        return;
+
+    }
+
+
+    element.classList.remove(
+        "text-slate-500"
+    );
+
+
+    element.classList.add(
+        "text-emerald-400"
+    );
+
+
+    const icon =
+        element.querySelector(
+            "span"
+        );
+
+
+    if (icon) {
+
+        icon.innerText =
+            "✓";
+
+    }
+
+}
+
+
+/* ============================================================
+   SHOW RESULT BUTTON
+============================================================ */
+
+function showResultButton(
+    url
+) {
+
+    const container =
+        document.getElementById(
+            "result-button-container"
+        );
+
+
+    const button =
+        document.getElementById(
+            "result-button"
+        );
+
+
+    if (
+        !container ||
+        !button
+    ) {
+
+        return;
+
+    }
+
+
+    button.href =
+        url;
+
+
+    container.classList.remove(
+        "hidden"
+    );
+
+}
+
+
+/* ============================================================
+   PROCESSING COMPLETE
+============================================================ */
+
+function handleProcessingComplete(
+    data
+) {
+
+    /*
+     * Prevent processing the completion
+     * event more than once.
+     */
+
+    if (
+        processingFinished
+    ) {
+
+        return;
+
+    }
+
+
+    processingFinished =
+        true;
+
+
+    resultUrl =
+        data.result_url;
+
+
+    /*
+     * Stop polling
+     */
+
+    if (
+        pollingTimer
+    ) {
+
+        clearTimeout(
+            pollingTimer
+        );
+
+        pollingTimer =
+            null;
+
+    }
+
+
+    /*
+     * Update UI
+     */
+
+    document.getElementById(
+        "status-icon"
+    ).innerText =
+        "✅";
+
+
+    document.getElementById(
+        "status-title"
+    ).innerText =
+        "Processing Complete!";
+
+
+    document.getElementById(
+        "status-message"
+    ).innerText =
+        "Your AI study report is ready.";
+
+
+    document.getElementById(
+        "progress-bar"
+    ).style.width =
+        "100%";
+
+
+    document.getElementById(
+        "progress-text"
+    ).innerText =
+        "100%";
+
+
+    markStep(
+        "step-transcription"
+    );
+
+
+    markStep(
+        "step-cleaning"
+    );
+
+
+    markStep(
+        "step-ai"
+    );
+
+
+    markStep(
+        "step-quiz"
+    );
+
+
+    /*
+     * Update notification information
+     */
+
+    updateNotificationUI(
+        "Processing complete",
+        "Your AI study report is ready. You can open it below.",
+        "✅"
+    );
+
+
+    /*
+     * Show manual result button
+     */
+
+    if (
+        resultUrl
+    ) {
+
+        showResultButton(
+            resultUrl
+        );
+
+    }
+
+
+    /*
+     * IMPORTANT:
+     *
+     * Send browser notification.
+     */
+
+    showCompletionNotification(
+        resultUrl
+    );
+
+
+    /*
+     * If the user is currently looking
+     * at the processing tab, automatically
+     * redirect after a short delay.
+     *
+     * If they switched to another tab,
+     * DO NOT redirect.
+     *
+     * The notification will allow them
+     * to return to the report.
+     */
+
+    if (
+        document.visibilityState === "visible" &&
+        resultUrl
+    ) {
+
+        setTimeout(
+            function() {
+
+                window.location.href =
+                    resultUrl;
+
+            },
+            1500
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   PROCESSING ERROR
+============================================================ */
+
+function handleProcessingError(
+    data
+) {
+
+    processingFinished =
+        true;
+
+
+    if (
+        pollingTimer
+    ) {
+
+        clearTimeout(
+            pollingTimer
+        );
+
+        pollingTimer =
+            null;
+
+    }
+
+
+    document.getElementById(
+        "status-icon"
+    ).innerText =
+        "❌";
+
+
+    document.getElementById(
+        "status-title"
+    ).innerText =
+        "Processing Failed";
+
+
+    document.getElementById(
+        "status-message"
+    ).innerText =
+        data.message ||
+        "Something went wrong while processing your video.";
+
+
+    updateNotificationUI(
+        "Processing failed",
+        "The video could not be processed. Return to this tab to see the error.",
+        "❌"
+    );
+
+}
+
+
+/* ============================================================
+   CHECK PROCESSING STATUS
+============================================================ */
+
+async function checkProcessingStatus() {
+
+    /*
+     * Don't continue after completion/error.
+     */
+
+    if (
+        processingFinished
+    ) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                `/processing_status/${jobId}`,
+                {
+                    cache:
+                        "no-store"
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Unable to check processing status."
+            );
+
+        }
+
+
+        const data =
+            await response.json();
+
+
+        console.log(
+            "Processing status:",
+            data
+        );
+
+
+        updateProgress(
+            data
+        );
+
+
+        /*
+         * ====================================================
+         * COMPLETE
+         * ====================================================
+         */
+
+        if (
+            data.status === "complete"
+        ) {
+
+            handleProcessingComplete(
+                data
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * ====================================================
+         * ERROR
+         * ====================================================
+         */
+
+        if (
+            data.status === "error"
+        ) {
+
+            handleProcessingError(
+                data
+            );
+
+            return;
+
+        }
+
+
+        /*
+         * ====================================================
+         * CONTINUE POLLING
+         * ====================================================
+         */
+
+        pollingTimer =
+            setTimeout(
+                checkProcessingStatus,
+                3000
+            );
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Status polling error:",
+            error
+        );
+
+
+        /*
+         * Continue checking even if
+         * one request temporarily fails.
+         */
+
+        pollingTimer =
+            setTimeout(
+                checkProcessingStatus,
+                5000
+            );
+
+    }
+
+}
+
+
+/* ============================================================
+   PAGE VISIBILITY
+============================================================ */
+
+document.addEventListener(
+    "visibilitychange",
+    function() {
+
+        /*
+         * User returned to this tab.
+         */
+
+        if (
+            document.visibilityState === "visible"
+        ) {
+
+            /*
+             * If processing already finished,
+             * do nothing because the notification
+             * has already handled it.
+             */
+
+            if (
+                processingFinished
+            ) {
+
+                return;
+
+            }
+
+
+            /*
+             * Immediately check status instead
+             * of waiting for the next polling cycle.
+             */
+
+            checkProcessingStatus();
+
+        }
+
+    }
+);
+
+
+/* ============================================================
+   START APPLICATION
+============================================================ */
+
+async function startProcessingPage() {
+
+    /*
+     * Ask for notification permission first.
+     */
+
+    await requestNotificationPermission();
+
+
+    /*
+     * Start polling.
+     */
+
+    checkProcessingStatus();
+
+}
+
+
+/* ============================================================
+   START
+============================================================ */
+
+startProcessingPage();
+
+
+</script>
+
+
+</body>
+
+</html>

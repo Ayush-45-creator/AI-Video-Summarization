@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Admin Login | AI Video Study Assistant</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100%;
+        }
+
+        body {
+
+            min-height: 100vh;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            padding: 28px 20px;
+
+            font-family:
+                Inter,
+                Arial,
+                sans-serif;
+
+            color: #e5e7eb;
+
+            background:
+
+                radial-gradient(
+                    circle at top center,
+                    rgba(255,255,255,0.08),
+                    transparent 28%
+                ),
+
+                radial-gradient(
+                    circle at top left,
+                    rgba(34,197,94,0.055),
+                    transparent 32%
+                ),
+
+                radial-gradient(
+                    circle at bottom right,
+                    rgba(5,46,27,0.25),
+                    transparent 35%
+                ),
+
+                #050708;
+        }
+
+
+        /* =====================================================
+           PAGE CONTAINER
+        ===================================================== */
+
+        .page {
+
+            width: 100%;
+
+            max-width: 560px;
+
+            margin: auto;
+
+        }
+
+
+        /* =====================================================
+           BRAND
+        ===================================================== */
+
+        .brand {
+
+            text-align: center;
+
+            color: #4ade80;
+
+            font-size: 15px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.16em;
+
+            text-transform: uppercase;
+
+            margin-bottom: 30px;
+        }
+
+
+        /* =====================================================
+           LOGIN CARD
+        ===================================================== */
+
+        .login-card {
+
+            width: 100%;
+
+            padding: 0 0 10px;
+
+            background:
+                transparent;
+
+        }
+
+
+        /* =====================================================
+           ICON BOX
+        ===================================================== */
+
+        .admin-icon {
+
+            width: 90px;
+
+            height: 90px;
+
+            margin: 0 auto 32px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            border-radius: 22px;
+
+            background:
+                rgba(34,197,94,0.055);
+
+            border:
+                1px solid
+                rgba(34,197,94,0.28);
+
+            box-shadow:
+                0 0 35px
+                rgba(34,197,94,0.055);
+
+        }
+
+        .admin-icon svg {
+
+            width: 32px;
+
+            height: 32px;
+
+            color: #e5e7eb;
+
+            stroke-width: 1.8;
+        }
+
+
+        /* =====================================================
+           HEADING
+        ===================================================== */
+
+        .title {
+
+            margin: 0;
+
+            text-align: center;
+
+            color: #f8fafc;
+
+            font-size: 40px;
+
+            line-height: 1.15;
+
+            font-weight: 800;
+
+            letter-spacing: -0.02em;
+        }
+
+
+        .subtitle {
+
+            margin: 14px 0 38px;
+
+            text-align: center;
+
+            color: #9ca3af;
+
+            font-size: 17px;
+
+            line-height: 1.6;
+        }
+
+
+        /* =====================================================
+           ERROR
+        ===================================================== */
+
+        .error {
+
+            margin-bottom: 24px;
+
+            padding: 12px 14px;
+
+            border-radius: 11px;
+
+            background:
+                rgba(239,68,68,0.08);
+
+            border:
+                1px solid
+                rgba(239,68,68,0.25);
+
+            color: #fca5a5;
+
+            text-align: center;
+
+            font-size: 14px;
+        }
+
+
+        /* =====================================================
+           FORM
+        ===================================================== */
+
+        .form-group {
+
+            margin-bottom: 25px;
+        }
+
+
+        .form-label {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 9px;
+
+            margin-bottom: 9px;
+
+            color: #e5e7eb;
+
+            font-size: 16px;
+
+            font-weight: 700;
+        }
+
+
+        .form-label svg {
+
+            width: 22px;
+
+            height: 22px;
+
+            color: #d1d5db;
+
+            stroke-width: 2;
+        }
+
+
+        /* =====================================================
+           INPUT
+        ===================================================== */
+
+        .input-wrapper {
+
+            position: relative;
+
+            width: 100%;
+        }
+
+
+        .input-wrapper svg {
+
+            display: none;
+        }
+
+
+        input {
+
+            width: 100%;
+
+            height: 64px;
+
+            padding:
+                0 17px;
+
+            border-radius: 14px;
+
+            border:
+                1px solid
+                #334155;
+
+            background:
+                rgba(2,6,23,0.72);
+
+            color: #f8fafc;
+
+            outline: none;
+
+            font-size: 17px;
+
+            transition:
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                background 0.2s ease;
+        }
+
+
+        input::placeholder {
+
+            color: #9ca3af;
+
+            opacity: 1;
+        }
+
+
+        input:hover {
+
+            border-color:
+                #475569;
+        }
+
+
+        input:focus {
+
+            border-color:
+                rgba(74,222,128,0.55);
+
+            background:
+                rgba(2,6,23,0.9);
+
+            box-shadow:
+                0 0 0 3px
+                rgba(34,197,94,0.08);
+        }
+
+
+        /* =====================================================
+           LOGIN BUTTON
+        ===================================================== */
+
+        .login-button {
+
+            width: 100%;
+
+            height: 66px;
+
+            margin-top: 3px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 11px;
+
+            border: none;
+
+            border-radius: 14px;
+
+            background:
+                #22c55e;
+
+            color: #020617;
+
+            font-size: 17px;
+
+            font-weight: 800;
+
+            cursor: pointer;
+
+            transition:
+                transform 0.2s ease,
+                background 0.2s ease,
+                box-shadow 0.2s ease;
+        }
+
+
+        .login-button svg {
+
+            width: 23px;
+
+            height: 23px;
+
+            stroke-width: 2.5;
+        }
+
+
+        .login-button:hover {
+
+            background:
+                #16a34a;
+
+            transform:
+                translateY(-1px);
+
+            box-shadow:
+                0 10px 28px
+                rgba(34,197,94,0.18);
+        }
+
+
+        .login-button:active {
+
+            transform:
+                translateY(0);
+        }
+
+
+        /* =====================================================
+           FOOTER
+        ===================================================== */
+
+        .footer {
+
+            margin-top: 32px;
+
+            padding-top: 23px;
+
+            border-top:
+                1px solid
+                rgba(255,255,255,0.08);
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 9px;
+
+            color: #64748b;
+
+            font-size: 14px;
+        }
+
+
+        .footer svg {
+
+            width: 24px;
+
+            height: 24px;
+
+            color: #64748b;
+
+            stroke-width: 1.8;
+        }
+
+
+        /* =====================================================
+           MOBILE
+        ===================================================== */
+
+        @media (max-width: 640px) {
+
+            body {
+
+                padding:
+                    24px 20px;
+            }
+
+
+            .brand {
+
+                font-size: 13px;
+
+                margin-bottom: 27px;
+            }
+
+
+            .admin-icon {
+
+                width: 88px;
+
+                height: 88px;
+
+                margin-bottom: 28px;
+            }
+
+
+            .title {
+
+                font-size: 36px;
+            }
+
+
+            .subtitle {
+
+                font-size: 16px;
+
+                margin-top: 12px;
+
+                margin-bottom: 32px;
+            }
+
+
+            .form-group {
+
+                margin-bottom: 22px;
+            }
+
+
+            input {
+
+                height: 62px;
+
+                font-size: 16px;
+            }
+
+
+            .login-button {
+
+                height: 64px;
+
+                font-size: 16px;
+            }
+        }
+
+
+        @media (max-width: 420px) {
+
+            body {
+
+                padding:
+                    20px 16px;
+            }
+
+
+            .title {
+
+                font-size: 32px;
+            }
+
+
+            .admin-icon {
+
+                width: 82px;
+
+                height: 82px;
+
+                border-radius: 20px;
+            }
+
+
+            .subtitle {
+
+                margin-bottom: 28px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="page">
+
+    <!-- =====================================================
+         BRAND
+    ====================================================== -->
+
+    <div class="brand">
+        AI Video Study Assistant
+    </div>
+
+
+    <!-- =====================================================
+         LOGIN
+    ====================================================== -->
+
+    <div class="login-card">
+
+
+        <!-- ADMIN ICON -->
+
+        <div class="admin-icon">
+
+            <i
+                data-lucide="shield-check"
+            ></i>
+
+        </div>
+
+
+        <!-- TITLE -->
+
+        <h1 class="title">
+            Admin Login
+        </h1>
+
+
+        <!-- SUBTITLE -->
+
+        <p class="subtitle">
+            Secure access to the quiz management dashboard.
+        </p>
+
+
+        <!-- ERROR -->
+
+        {% if error %}
+
+            <div class="error">
+
+                {{ error }}
+
+            </div>
+
+        {% endif %}
+
+
+        <!-- =================================================
+             LOGIN FORM
+        ================================================== -->
+
+        <form
+            method="POST"
+            action="{{ url_for('admin_login') }}"
+        >
+
+
+            <!-- USERNAME -->
+
+            <div class="form-group">
+
+                <label
+                    for="username"
+                    class="form-label"
+                >
+
+                    <i
+                        data-lucide="user"
+                    ></i>
+
+                    <span>
+                        Username
+                    </span>
+
+                </label>
+
+
+                <div class="input-wrapper">
+
+                    <input
+                        type="text"
+                        id="username"
+                        name="username"
+                        placeholder="Enter admin username"
+                        required
+                        autocomplete="username"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- PASSWORD -->
+
+            <div class="form-group">
+
+                <label
+                    for="password"
+                    class="form-label"
+                >
+
+                    <i
+                        data-lucide="lock"
+                    ></i>
+
+                    <span>
+                        Password
+                    </span>
+
+                </label>
+
+
+                <div class="input-wrapper">
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter admin password"
+                        required
+                        autocomplete="current-password"
+                    >
+
+                </div>
+
+            </div>
+
+
+            <!-- LOGIN BUTTON -->
+
+            <button
+                type="submit"
+                class="login-button"
+            >
+
+                <i
+                    data-lucide="log-in"
+                ></i>
+
+                <span>
+                    Sign In to Dashboard
+                </span>
+
+            </button>
+
+
+        </form>
+
+
+        <!-- =================================================
+             FOOTER
+        ================================================== -->
+
+        <div class="footer">
+
+            <i
+                data-lucide="shield"
+            ></i>
+
+            <span>
+                Admin access only
+            </span>
+
+        </div>
+
+
+    </div>
+
+</div>
+
+
+<!-- =====================================================
+     LUCIDE
+====================================================== -->
+
+<script>
+
+    lucide.createIcons();
+
+</script>
+
+</body>
+
+</html>

@@ -37,7 +37,178 @@ color:#4ade80;
 text-shadow:0 0 10px rgba(74,222,128,0.5);
 }
 
-/* Loading overlay */
+
+/* =====================================================
+   PREMIUM ADMIN LOGIN BUTTON
+   ===================================================== */
+
+.admin-btn{
+    position:fixed;
+    top:24px;
+    right:28px;
+
+    display:flex;
+    align-items:center;
+    gap:9px;
+
+    padding:11px 18px;
+
+    border-radius:14px;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(255,255,255,0.10),
+            rgba(255,255,255,0.035)
+        );
+
+    border:1px solid rgba(255,255,255,0.14);
+
+    color:#d1d5db;
+
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:0.2px;
+
+    text-decoration:none;
+
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+
+    box-shadow:
+        0 8px 30px rgba(0,0,0,0.30),
+        inset 0 1px 0 rgba(255,255,255,0.08);
+
+    transition:
+        transform 0.3s ease,
+        border-color 0.3s ease,
+        background 0.3s ease,
+        box-shadow 0.3s ease,
+        color 0.3s ease;
+
+    z-index:100;
+
+    overflow:hidden;
+}
+
+
+/* Glass shine animation */
+
+.admin-btn::before{
+    content:"";
+
+    position:absolute;
+
+    top:0;
+    left:-120%;
+
+    width:70%;
+    height:100%;
+
+    background:linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.12),
+        transparent
+    );
+
+    transform:skewX(-20deg);
+
+    transition:left 0.6s ease;
+}
+
+
+/* Shield icon */
+
+.admin-btn i{
+    color:#4ade80;
+
+    filter:
+        drop-shadow(0 0 6px rgba(74,222,128,0.55));
+
+    transition:
+        transform 0.3s ease,
+        filter 0.3s ease;
+}
+
+
+/* Hover effect */
+
+.admin-btn:hover{
+
+    color:#ffffff;
+
+    transform:translateY(-2px);
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(74,222,128,0.13),
+            rgba(255,255,255,0.045)
+        );
+
+    border-color:rgba(74,222,128,0.45);
+
+    box-shadow:
+        0 10px 35px rgba(0,0,0,0.35),
+        0 0 20px rgba(74,222,128,0.14),
+        inset 0 1px 0 rgba(255,255,255,0.10);
+}
+
+
+/* Shine moves across button */
+
+.admin-btn:hover::before{
+    left:140%;
+}
+
+
+/* Icon hover */
+
+.admin-btn:hover i{
+
+    transform:scale(1.08);
+
+    filter:
+        drop-shadow(0 0 10px rgba(74,222,128,0.8));
+}
+
+
+/* Click animation */
+
+.admin-btn:active{
+    transform:translateY(0) scale(0.97);
+}
+
+
+/* Mobile responsive */
+
+@media (max-width:640px){
+
+    .admin-btn{
+        top:16px;
+        right:16px;
+
+        width:40px;
+        height:40px;
+
+        justify-content:center;
+
+        padding:0;
+
+        border-radius:12px;
+    }
+
+    .admin-btn span{
+        display:none;
+    }
+
+}
+
+
+/* =====================================================
+   LOADING OVERLAY
+   ===================================================== */
 
 #loadingOverlay{
 display:none;
@@ -78,27 +249,52 @@ animation:load 6s linear forwards;
 
 </head>
 
+
 <body class="p-8 flex items-center justify-center">
 
 
-<!-- Loading Screen -->
+<!-- =====================================================
+     PREMIUM ADMIN LOGIN BUTTON
+     ===================================================== -->
+
+<a href="{{ url_for('admin_login') }}" class="admin-btn">
+
+    <i data-lucide="shield-check" class="w-4 h-4"></i>
+
+    <span>Admin Login</span>
+
+</a>
+
+
+<!-- =====================================================
+     LOADING SCREEN
+     ===================================================== -->
 
 <div id="loadingOverlay">
 
-<h2 class="text-2xl font-semibold">AI Processing Video...</h2>
+<h2 class="text-2xl font-semibold">
+AI Processing Video...
+</h2>
 
 <div class="progress-bar">
+
 <div class="progress"></div>
+
 </div>
 
-<p class="mt-4 text-gray-400 text-sm">Transcribing audio with AI</p>
+<p class="mt-4 text-gray-400 text-sm">
+Transcribing audio with AI
+</p>
 
 </div>
 
 
 <div class="max-w-5xl w-full">
 
-<!-- Title -->
+
+<!-- =====================================================
+     TITLE
+     ===================================================== -->
 
 <div class="text-center mb-12">
 
@@ -107,61 +303,111 @@ AI Video Toolkit
 </span>
 
 <h1 class="text-5xl font-extrabold mt-2 mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white to-emerald-300">
+
 Transform videos into clean transcripts
+
 </h1>
 
 <p class="text-gray-400 text-lg">
+
 Instantly convert content into perfectly transcribed text.
+
 </p>
 
 </div>
 
 
-<!-- Steps -->
+<!-- =====================================================
+     STEPS
+     ===================================================== -->
 
 <div class="flex justify-center items-center space-x-8 mb-10 text-sm font-medium text-gray-500">
 
+
 <div class="flex items-center space-x-2 step-active">
-<span class="w-6 h-6 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">1</span>
+
+<span class="w-6 h-6 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">
+1
+</span>
+
 <span>Select Source</span>
+
 </div>
+
 
 <div class="h-px w-12 bg-gray-700"></div>
 
+
 <div class="flex items-center space-x-2">
-<span class="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center text-xs">2</span>
+
+<span class="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center text-xs">
+2
+</span>
+
 <span>AI Processing</span>
+
 </div>
+
 
 <div class="h-px w-12 bg-gray-700"></div>
 
+
 <div class="flex items-center space-x-2">
-<span class="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center text-xs">3</span>
+
+<span class="w-6 h-6 rounded-full border-2 border-gray-700 flex items-center justify-center text-xs">
+3
+</span>
+
 <span>Review</span>
-</div>
 
 </div>
 
 
-<!-- Main UI -->
+</div>
+
+
+<!-- =====================================================
+     MAIN UI
+     ===================================================== -->
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
 
 
-<!-- Upload Video -->
+<!-- =====================================================
+     UPLOAD VIDEO
+     ===================================================== -->
 
-<form action="/upload" method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+<form
+action="/upload"
+method="POST"
+enctype="multipart/form-data"
+onsubmit="showLoading()"
+>
 
-<div onclick="document.getElementById('videoInput').click()"
-class="glass-card p-8 flex flex-col items-center justify-center border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 transition-all cursor-pointer group">
 
-<i data-lucide="upload-cloud" class="w-12 h-12 text-emerald-400 mb-4 group-hover:scale-110 transition-transform"></i>
+<div
+onclick="document.getElementById('videoInput').click()"
+class="glass-card p-8 flex flex-col items-center justify-center border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 transition-all cursor-pointer group"
+>
 
-<h3 class="text-xl font-semibold mb-2">Select Local File</h3>
+
+<i
+data-lucide="upload-cloud"
+class="w-12 h-12 text-emerald-400 mb-4 group-hover:scale-110 transition-transform">
+</i>
+
+
+<h3 class="text-xl font-semibold mb-2">
+Select Local File
+</h3>
+
 
 <p class="text-gray-400 text-sm text-center mb-6">
+
 Drag & drop or click to browse
+
 </p>
+
 
 <input
 id="videoInput"
@@ -172,15 +418,23 @@ required
 class="hidden"
 />
 
+
 <button
 type="submit"
-class="bg-white/10 hover:bg-white/20 px-6 py-2 rounded-full text-sm font-semibold transition-colors">
+class="bg-white/10 hover:bg-white/20 px-6 py-2 rounded-full text-sm font-semibold transition-colors"
+>
+
 Upload & Process
+
 </button>
 
+
 <p class="mt-4 text-[10px] text-gray-500 uppercase tracking-widest">
+
 Supports MP4, MOV, AVI
+
 </p>
+
 
 </div>
 
@@ -188,20 +442,39 @@ Supports MP4, MOV, AVI
 
 
 
-<!-- YouTube -->
+<!-- =====================================================
+     YOUTUBE
+     ===================================================== -->
 
-<form action="/youtube" method="POST" onsubmit="showLoading()">
+<form
+action="/youtube"
+method="POST"
+onsubmit="showLoading()"
+>
+
 
 <div class="glass-card p-8">
 
+
 <div class="flex items-center space-x-2 mb-6 text-emerald-400">
-<i data-lucide="youtube" class="w-5 h-5"></i>
-<h3 class="text-xl font-semibold text-white">Process YouTube Link</h3>
+
+<i
+data-lucide="youtube"
+class="w-5 h-5">
+</i>
+
+<h3 class="text-xl font-semibold text-white">
+Process YouTube Link
+</h3>
+
 </div>
+
 
 <div class="space-y-4">
 
+
 <div class="relative glow-border transition-all">
+
 
 <input
 type="text"
@@ -211,13 +484,19 @@ required
 class="w-full bg-black/40 border border-gray-700 rounded-lg py-3 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
 />
 
+
 </div>
+
 
 <button
 type="submit"
-class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-3 rounded-lg transition-all shadow-[0_0_20px_rgba(74,222,128,0.2)]">
+class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-3 rounded-lg transition-all shadow-[0_0_20px_rgba(74,222,128,0.2)]"
+>
+
 Fetch and Process
+
 </button>
+
 
 </div>
 
@@ -229,40 +508,64 @@ Fetch and Process
 </div>
 
 
-<!-- Status -->
+<!-- =====================================================
+     STATUS
+     ===================================================== -->
 
 <div class="mt-12 text-center">
 
-<div class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs text-emerald-400">
+
+<div
+class="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-xs text-emerald-400"
+>
+
 
 <span class="relative flex h-2 w-2">
 
-<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
 
-<span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+<span
+class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75">
+</span>
+
+
+<span
+class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500">
+</span>
+
 
 </span>
 
-<span>System Ready for Input</span>
+
+<span>
+System Ready for Input
+</span>
+
 
 </div>
 
 </div>
 
+
 </div>
 
+
+<!-- =====================================================
+     JAVASCRIPT
+     ===================================================== -->
 
 <script>
 
 lucide.createIcons();
 
+
 function showLoading(){
 
-document.getElementById("loadingOverlay").style.display="flex";
+    document.getElementById("loadingOverlay").style.display="flex";
 
 }
 
 </script>
+
 
 </body>
 </html>

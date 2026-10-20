@@ -3,22 +3,403 @@ from collections import Counter
 
 
 # ============================================================
+# AI SERVICE
+# AI Video Study Assistant - Phase 2
+#
+# IMPORTANT DESIGN PRINCIPLE
+# ------------------------------------------------------------
+# This module is transcript-grounded.
+#
+# It does NOT invent:
+# - topics
+# - definitions
+# - examples
+# - classifications
+# - quiz facts
+#
+# Everything displayed by Phase 2 must come from the transcript.
+# ============================================================
+
+
+# ============================================================
 # STOPWORDS
 # ============================================================
 
 STOPWORDS = {
-    "the", "is", "are", "was", "were", "a", "an", "and", "or",
-    "of", "to", "in", "on", "for", "with", "that", "this",
-    "these", "those", "it", "its", "as", "at", "by", "from",
-    "be", "been", "being", "has", "have", "had", "will",
-    "would", "can", "could", "should", "may", "might",
-    "i", "you", "he", "she", "we", "they", "them", "their",
-    "our", "your", "my", "me", "his", "her", "which", "who",
-    "what", "when", "where", "why", "how", "than", "then",
-    "also", "very", "just", "into", "about", "after", "before",
-    "there", "here", "have", "having", "been", "being",
-    "were", "because", "while", "where", "which", "through"
+    # English articles / conjunctions / prepositions
+    "the", "a", "an", "and", "or", "but", "if", "then",
+    "of", "to", "in", "on", "at", "by", "for", "from",
+    "with", "without", "about", "into", "onto", "over",
+    "under", "between", "through", "during", "before",
+    "after", "above", "below", "against", "among",
+
+    # Pronouns
+    "i", "me", "my", "mine", "myself",
+    "you", "your", "yours", "yourself",
+    "he", "him", "his", "himself",
+    "she", "her", "hers", "herself",
+    "it", "its", "itself",
+    "we", "us", "our", "ours", "ourselves",
+    "they", "them", "their", "theirs", "themselves",
+
+    # Verbs / auxiliaries
+    "is", "are", "am", "was", "were", "be", "been",
+    "being", "have", "has", "had", "having",
+    "do", "does", "did", "doing",
+    "will", "would", "shall", "should",
+    "can", "could", "may", "might", "must",
+
+    # Demonstratives
+    "this", "that", "these", "those",
+
+    # Question words
+    "what", "when", "where", "which", "who", "whom",
+    "whose", "why", "how",
+
+    # Quantifiers
+    "all", "any", "some", "many", "much", "few",
+    "more", "most", "less", "least", "each", "every",
+    "both", "either", "neither", "another", "other",
+    "others", "such", "same",
+
+    # Common adverbs
+    "also", "very", "really", "just", "only", "even",
+    "still", "already", "again", "always", "never",
+    "often", "sometimes", "usually", "generally",
+    "actually", "basically", "probably", "maybe",
+    "perhaps", "here", "there", "now", "then",
+
+    # Conversation
+    "okay", "ok", "well", "right", "yeah", "yes", "no",
+    "hello", "hi", "hey",
+
+    # Generic nouns
+    "thing", "things", "something", "anything",
+    "nothing", "someone", "somebody", "everyone",
+    "everybody", "people", "person",
+    "way", "ways", "part", "parts",
+    "kind", "kinds", "type", "types",
+    "example", "examples",
+    "point", "points",
+    "question", "questions",
+    "answer", "answers",
+    "information", "content",
+    "topic", "topics",
+    "term", "terms",
+    "concept", "concepts",
+
+    # Presentation words
+    "today", "tomorrow", "yesterday",
+    "time", "times", "minute", "minutes",
+    "second", "seconds",
+
+    # Common speech verbs
+    "say", "says", "said",
+    "tell", "tells", "told",
+    "talk", "talks", "talked",
+    "think", "thinks", "thought",
+    "know", "knows", "known",
+    "want", "wants", "wanted",
+    "need", "needs", "needed",
+    "get", "gets", "got", "getting",
+    "give", "gives", "gave", "given",
+    "make", "makes", "made", "making",
+    "take", "takes", "took", "taken",
+    "put", "puts", "keep", "keeps",
+    "look", "looks", "looked",
+    "show", "shows", "shown",
+    "use", "uses", "used", "using",
+    "go", "goes", "went", "going",
+    "come", "comes", "came", "coming",
+    "work", "works", "worked", "working",
+    "try", "tries", "tried", "trying"
 }
+
+
+# ============================================================
+# WEAK / GENERIC WORDS
+# ============================================================
+
+WEAK_WORDS = {
+    "machine",
+    "machines",
+    "system",
+    "systems",
+    "software",
+    "program",
+    "programs",
+    "application",
+    "applications",
+    "process",
+    "processes",
+    "method",
+    "methods",
+    "approach",
+    "approaches",
+    "technique",
+    "techniques",
+    "information",
+    "data",
+    "content",
+    "topic",
+    "topics",
+    "concept",
+    "concepts",
+    "term",
+    "terms",
+    "thing",
+    "things",
+    "people",
+    "person",
+    "example",
+    "examples",
+    "question",
+    "questions",
+    "answer",
+    "answers",
+    "point",
+    "points",
+    "video",
+    "videos",
+    "speaker",
+    "speakers"
+}
+
+
+# ============================================================
+# CONVERSATIONAL WORDS
+# ============================================================
+
+CONVERSATIONAL_WORDS = {
+    "okay",
+    "ok",
+    "right",
+    "well",
+    "yeah",
+    "hello",
+    "hi",
+    "hey",
+    "actually",
+    "basically",
+    "really",
+    "probably",
+    "maybe",
+    "perhaps",
+    "just",
+    "now",
+    "so",
+    "like",
+    "you",
+    "know",
+    "think",
+    "mean",
+    "guess",
+    "look",
+    "listen"
+}
+
+
+# ============================================================
+# COMMON VERB FORMS
+# ============================================================
+
+COMMON_VERBS = {
+    "go", "goes", "going", "went",
+    "come", "comes", "coming", "came",
+    "make", "makes", "making", "made",
+    "take", "takes", "taking", "took",
+    "give", "gives", "giving", "gave",
+    "get", "gets", "getting", "got",
+    "use", "uses", "using", "used",
+    "work", "works", "working", "worked",
+    "show", "shows", "showing", "shown",
+    "tell", "tells", "telling", "told",
+    "say", "says", "saying", "said",
+    "think", "thinks", "thinking", "thought",
+    "know", "knows", "knowing", "known",
+    "want", "wants", "wanting", "wanted",
+    "need", "needs", "needing", "needed",
+    "try", "tries", "trying", "tried",
+    "look", "looks", "looking", "looked",
+    "put", "puts", "putting",
+    "keep", "keeps", "keeping",
+    "start", "starts", "starting", "started",
+    "remember", "remembers", "remembering",
+    "understand", "understands", "understanding",
+    "learn", "learns", "learning",
+    "apply", "applies", "applying", "applied"
+}
+
+
+# ============================================================
+# TECHNICAL TERMS
+# ============================================================
+
+KNOWN_TERM_PHRASES = [
+    # AI / ML
+    "artificial intelligence",
+    "machine learning",
+    "deep learning",
+    "natural language processing",
+    "computer vision",
+    "data science",
+    "data analysis",
+    "neural network",
+    "neural networks",
+    "supervised learning",
+    "unsupervised learning",
+    "semi supervised learning",
+    "self supervised learning",
+    "reinforcement learning",
+
+    # Algorithms
+    "linear regression",
+    "logistic regression",
+    "decision tree",
+    "random forest",
+    "support vector machine",
+    "k nearest neighbors",
+    "principal component analysis",
+    "naive bayes",
+
+    # ML concepts
+    "feature engineering",
+    "feature extraction",
+    "model training",
+    "model evaluation",
+    "training data",
+    "testing data",
+    "test data",
+    "training dataset",
+    "testing dataset",
+    "classification algorithm",
+    "classification model",
+    "regression model",
+
+    # AI applications
+    "speech recognition",
+    "voice recognition",
+    "facial recognition",
+    "image recognition",
+    "object detection",
+    "spam detection",
+    "fraud detection",
+    "recommendation system",
+    "recommendation systems",
+    "self driving cars",
+    "autonomous vehicles",
+
+    # Data
+    "big data",
+    "data mining",
+    "data preprocessing",
+    "data visualization",
+    "database management",
+
+    # Deep learning
+    "convolutional neural network",
+    "recurrent neural network",
+    "generative ai",
+    "generative artificial intelligence"
+]
+
+
+# ============================================================
+# EDUCATIONAL PATTERNS
+# ============================================================
+
+DEFINITION_PATTERNS = [
+    "is defined as",
+    "are defined as",
+    "refers to",
+    "refer to",
+    "means",
+    "is known as",
+    "are known as",
+    "is called",
+    "are called",
+    "can be defined as",
+    "is the process of",
+    "is the study of",
+    "is a method of",
+    "is a technique for",
+    "is an approach to",
+    "is the ability to"
+]
+
+
+CONCEPT_PATTERNS = [
+    "focuses on",
+    "focuses upon",
+    "learns from",
+    "learn from",
+    "based on",
+    "used for",
+    "used to",
+    "helps",
+    "allows",
+    "enables",
+    "makes predictions",
+    "make predictions",
+    "makes decisions",
+    "make decisions",
+    "works by",
+    "consists of",
+    "includes",
+    "contains",
+    "plays a role",
+    "designed to",
+    "responsible for"
+]
+
+
+TYPE_PATTERNS = [
+    "types of",
+    "type of",
+    "classified into",
+    "classification",
+    "categories of",
+    "category of",
+    "divided into",
+    "classified as",
+    "different types",
+    "following types",
+    "two types",
+    "three types",
+    "four types",
+    "five types",
+    "kinds of"
+]
+
+
+EXAMPLE_PATTERNS = [
+    "for example",
+    "for instance",
+    "such as",
+    "examples include",
+    "example:",
+    "e.g.",
+    "applications include",
+    "real world application",
+    "real-world application"
+]
+
+
+CONVERSATIONAL_PATTERNS = [
+    "you know",
+    "i think",
+    "i mean",
+    "let's",
+    "let us",
+    "do you think",
+    "did you know",
+    "have you ever",
+    "can you imagine",
+    "guess what",
+    "as you can see",
+    "okay",
+    "well,"
+]
 
 
 # ============================================================
@@ -27,7 +408,10 @@ STOPWORDS = {
 
 def normalize_text(text):
     """
-    Clean basic formatting without changing the meaning.
+    Clean Whisper output without changing the actual meaning.
+
+    Important:
+    Devanagari and other Unicode scripts are preserved.
     """
 
     if not text:
@@ -35,21 +419,39 @@ def normalize_text(text):
 
     text = str(text)
 
-    # Remove Whisper timestamps
+    # Whisper timestamps
     text = re.sub(
-        r"\[\d{2}:\d{2}\.\d{3}\s*-->\s*\d{2}:\d{2}\.\d{3}\]",
+        r"\[\s*\d{1,2}:\d{2}(?:\.\d+)?\s*-->\s*"
+        r"\d{1,2}:\d{2}(?:\.\d+)?\s*\]",
         " ",
         text
     )
 
-    # Remove common timestamp formats
     text = re.sub(
-        r"\d{1,2}:\d{2}:\d{2}",
+        r"\b\d{1,2}:\d{2}(?:\.\d+)?\s*-->\s*"
+        r"\d{1,2}:\d{2}(?:\.\d+)?\b",
         " ",
         text
     )
 
-    # Normalize whitespace
+    # Full timestamps
+    text = re.sub(
+        r"\b\d{1,2}:\d{2}:\d{2}\b",
+        " ",
+        text
+    )
+
+    # Replacement character
+    text = text.replace("\ufffd", "")
+
+    # Non-breaking spaces
+    text = text.replace("\u00a0", " ")
+
+    # Line endings
+    text = text.replace("\r\n", "\n")
+    text = text.replace("\r", "\n")
+
+    # Spaces
     text = re.sub(
         r"[ \t]+",
         " ",
@@ -57,54 +459,12 @@ def normalize_text(text):
     )
 
     text = re.sub(
-        r"\n+",
-        "\n",
+        r"\n{3,}",
+        "\n\n",
         text
     )
 
     return text.strip()
-
-
-# ============================================================
-# SENTENCE SPLITTING
-# ============================================================
-
-def split_sentences(text):
-    """
-    Split text into readable sentences.
-
-    Supports:
-    English punctuation
-    Hindi/Devanagari danda
-    Basic Urdu punctuation
-    """
-
-    text = normalize_text(text)
-
-    if not text:
-        return []
-
-    sentences = re.split(
-        r"(?<=[.!?।؟])\s+",
-        text
-    )
-
-    result = []
-
-    for sentence in sentences:
-
-        sentence = sentence.strip()
-
-        if not sentence:
-            continue
-
-        # Ignore extremely tiny fragments
-        if len(sentence) < 15:
-            continue
-
-        result.append(sentence)
-
-    return result
 
 
 # ============================================================
@@ -113,82 +473,713 @@ def split_sentences(text):
 
 def extract_words(text):
     """
-    Extract words while supporting English and Unicode text.
+    Unicode-aware extraction.
+
+    Supports:
+    English
+    Hindi
+    Marathi
+    Devanagari
+    other Unicode alphabets
     """
 
+    if not text:
+        return []
+
     return re.findall(
-        r"[^\W\d_][\w'-]{2,}",
+        r"[^\W\d_][\w'-]*",
         text.lower(),
         flags=re.UNICODE
     )
 
 
 # ============================================================
-# KEYWORDS
+# SENTENCE SPLITTING
 # ============================================================
 
-def extract_keywords(text, limit=10):
+def split_sentences(text):
+    text = normalize_text(text)
+
+    if not text:
+        return []
+
+    # Handle normal punctuation and Devanagari punctuation.
+    raw_sentences = re.split(
+        r"(?<=[.!?।॥؟])\s+",
+        text
+    )
+
+    result = []
+
+    for sentence in raw_sentences:
+
+        sentence = sentence.strip()
+
+        if not sentence:
+            continue
+
+        words = extract_words(sentence)
+
+        # Keep useful sentences.
+        if len(words) < 3:
+            continue
+
+        result.append(sentence)
+
+    return result
+
+
+# ============================================================
+# NORMALIZED COMPARISON
+# ============================================================
+
+def normalize_for_comparison(text):
+
+    if not text:
+        return ""
+
+    text = text.lower()
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    )
+
+    text = re.sub(
+        r"[^\w\s]",
+        "",
+        text,
+        flags=re.UNICODE
+    )
+
+    return text.strip()
+
+
+# ============================================================
+# DUPLICATE SENTENCES
+# ============================================================
+
+def remove_duplicate_sentences(sentences):
+
+    result = []
+    seen = set()
+
+    for sentence in sentences:
+
+        normalized = normalize_for_comparison(
+            sentence
+        )
+
+        if not normalized:
+            continue
+
+        if normalized in seen:
+            continue
+
+        seen.add(normalized)
+
+        result.append(sentence)
+
+    return result
+
+
+# ============================================================
+# VALID WORD
+# ============================================================
+
+def is_valid_word(word):
+
+    if not word:
+        return False
+
+    word = word.lower().strip("-_'")
+
+    if len(word) < 3:
+        return False
+
+    if word.isdigit():
+        return False
+
+    if word in STOPWORDS:
+        return False
+
+    if word in WEAK_WORDS:
+        return False
+
+    if word in CONVERSATIONAL_WORDS:
+        return False
+
+    return True
+
+
+# ============================================================
+# VALID TERM
+# ============================================================
+
+def is_valid_term(word):
+
+    if not is_valid_word(word):
+        return False
+
+    word = word.lower()
+
+    # Remove obvious conversational verbs.
+    if word in COMMON_VERBS:
+        return False
+
+    # Normal "-ing" verbs are usually not terminology.
+    if word.endswith("ing"):
+
+        allowed = {
+            "learning",
+            "training",
+            "programming",
+            "computing",
+            "engineering",
+            "clustering",
+            "reasoning",
+            "processing",
+            "networking",
+            "modeling",
+            "modelling"
+        }
+
+        if word not in allowed:
+            return False
+
+    return True
+
+
+# ============================================================
+# CONVERSATIONAL SENTENCE
+# ============================================================
+
+def is_conversational_sentence(sentence):
+
+    if not sentence:
+        return True
+
+    lower = sentence.lower().strip()
+
+    # Questions are normally not study facts.
+    if "?" in sentence:
+        return True
+
+    for pattern in CONVERSATIONAL_PATTERNS:
+
+        if pattern in lower:
+            return True
+
+    return False
+
+
+# ============================================================
+# WORD FREQUENCY
+# ============================================================
+
+def word_frequency(text):
+
+    words = extract_words(text)
+
+    valid = [
+        word
+        for word in words
+        if is_valid_word(word)
+    ]
+
+    return Counter(valid)
+
+
+# ============================================================
+# PHRASE OCCURRENCES
+# ============================================================
+
+def phrase_occurrences(text, phrase):
+
+    if not text or not phrase:
+        return 0
+
+    pattern = r"\b" + re.escape(
+        phrase.lower()
+    ) + r"\b"
+
+    return len(
+        re.findall(
+            pattern,
+            text.lower()
+        )
+    )
+
+
+# ============================================================
+# FIND MEANINGFUL PHRASES
+# ============================================================
+
+def extract_phrase_candidates(text):
 
     text = normalize_text(text)
 
     if not text:
         return []
 
-    words = extract_words(text)
+    candidates = []
 
-    filtered = []
+    # --------------------------------------------------------
+    # Known technical phrases
+    # --------------------------------------------------------
 
-    for word in words:
+    for phrase in KNOWN_TERM_PHRASES:
 
-        if word in STOPWORDS:
+        count = phrase_occurrences(
+            text,
+            phrase
+        )
+
+        if count > 0:
+
+            candidates.append(
+                (
+                    phrase,
+                    count,
+                    100
+                )
+            )
+
+    # --------------------------------------------------------
+    # Repeated two-word phrases
+    # --------------------------------------------------------
+
+    sentences = split_sentences(text)
+
+    pair_counts = Counter()
+
+    for sentence in sentences:
+
+        words = extract_words(sentence)
+
+        for i in range(
+            len(words) - 1
+        ):
+
+            first = words[i]
+            second = words[i + 1]
+
+            if not is_valid_term(first):
+                continue
+
+            if not is_valid_term(second):
+                continue
+
+            pair = (
+                first
+                + " "
+                + second
+            )
+
+            pair_counts[pair] += 1
+
+    for phrase, count in pair_counts.items():
+
+        # Only repeated phrases are considered.
+        if count < 2:
             continue
 
-        if len(word) < 3:
+        candidates.append(
+            (
+                phrase,
+                count,
+                20
+            )
+        )
+
+    # --------------------------------------------------------
+    # Three-word repeated phrases
+    # --------------------------------------------------------
+
+    triple_counts = Counter()
+
+    for sentence in sentences:
+
+        words = extract_words(sentence)
+
+        for i in range(
+            len(words) - 2
+        ):
+
+            group = words[i:i + 3]
+
+            if not all(
+                is_valid_term(word)
+                for word in group
+            ):
+                continue
+
+            phrase = " ".join(group)
+
+            triple_counts[phrase] += 1
+
+    for phrase, count in triple_counts.items():
+
+        if count < 2:
             continue
 
-        filtered.append(word)
+        candidates.append(
+            (
+                phrase,
+                count,
+                35
+            )
+        )
 
-    counts = Counter(filtered)
+    # --------------------------------------------------------
+    # Deduplicate
+    # --------------------------------------------------------
+
+    best = {}
+
+    for phrase, count, base_score in candidates:
+
+        key = phrase.lower()
+
+        score = (
+            base_score
+            + min(count, 5) * 5
+        )
+
+        if (
+            key not in best
+            or score > best[key]
+        ):
+
+            best[key] = score
+
+    ranked = sorted(
+        best.items(),
+        key=lambda item: item[1],
+        reverse=True
+    )
 
     return [
-        word
-        for word, _ in counts.most_common(limit)
+        phrase
+        for phrase, _ in ranked
     ]
+
+
+# ============================================================
+# TERM DISPLAY
+# ============================================================
+
+def format_term(term):
+
+    if not term:
+        return ""
+
+    term = term.strip()
+
+    if not term:
+        return ""
+
+    # Preserve abbreviations.
+    abbreviations = {
+        "ai": "AI",
+        "ml": "ML",
+        "dl": "DL",
+        "nlp": "NLP",
+        "cnn": "CNN",
+        "rnn": "RNN",
+        "ocr": "OCR",
+        "sql": "SQL",
+        "api": "API",
+        "cpu": "CPU",
+        "gpu": "GPU"
+    }
+
+    if term.lower() in abbreviations:
+        return abbreviations[
+            term.lower()
+        ]
+
+    # For Unicode text, title() is acceptable
+    # but do not force English casing rules.
+    if any(
+        ord(char) > 127
+        for char in term
+    ):
+        return term
+
+    return term.title()
+
+
+# ============================================================
+# IMPORTANT TERMS
+# ============================================================
+
+def generate_important_terms(
+    text,
+    limit=12
+):
+
+    text = normalize_text(text)
+
+    if not text:
+        return []
+
+    result = []
+    used = set()
+
+    # --------------------------------------------------------
+    # 1. Meaningful phrases
+    # --------------------------------------------------------
+
+    phrases = extract_phrase_candidates(
+        text
+    )
+
+    for phrase in phrases:
+
+        if len(result) >= limit:
+            break
+
+        key = phrase.lower()
+
+        if key in used:
+            continue
+
+        # Safety check:
+        # phrase MUST occur in transcript.
+        if phrase_occurrences(
+            text,
+            phrase
+        ) <= 0:
+            continue
+
+        display = format_term(
+            phrase
+        )
+
+        result.append(display)
+        used.add(key)
+
+    # --------------------------------------------------------
+    # 2. Individual terms
+    # --------------------------------------------------------
+
+    frequencies = word_frequency(
+        text
+    )
+
+    # Context score.
+    term_scores = Counter()
+
+    sentences = split_sentences(
+        text
+    )
+
+    for sentence in sentences:
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        words = extract_words(
+            sentence
+        )
+
+        for word in words:
+
+            if not is_valid_term(word):
+                continue
+
+            frequency = frequencies[
+                word
+            ]
+
+            # A term appearing in an
+            # explanatory sentence gets
+            # more weight.
+            score = min(
+                frequency,
+                5
+            )
+
+            lower_sentence = (
+                sentence.lower()
+            )
+
+            if any(
+                pattern in lower_sentence
+                for pattern in (
+                    DEFINITION_PATTERNS
+                    + CONCEPT_PATTERNS
+                    + TYPE_PATTERNS
+                )
+            ):
+                score += 3
+
+            term_scores[word] += score
+
+    ranked_terms = sorted(
+        term_scores.items(),
+        key=lambda item: (
+            item[1],
+            frequencies[item[0]]
+        ),
+        reverse=True
+    )
+
+    for term, _ in ranked_terms:
+
+        if len(result) >= limit:
+            break
+
+        key = term.lower()
+
+        if key in used:
+            continue
+
+        # Do not duplicate words already represented
+        # by a multi-word phrase.
+        already_in_phrase = False
+
+        for phrase in used:
+
+            if " " not in phrase:
+                continue
+
+            if key in phrase.split():
+                already_in_phrase = True
+                break
+
+        if already_in_phrase:
+            continue
+
+        display = format_term(
+            term
+        )
+
+        result.append(display)
+        used.add(key)
+
+    return result[:limit]
+
+
+# ============================================================
+# SENTENCE QUALITY
+# ============================================================
+
+def sentence_quality(sentence):
+
+    if not sentence:
+        return 0
+
+    words = extract_words(
+        sentence
+    )
+
+    if not words:
+        return 0
+
+    score = 0
+
+    count = len(words)
+
+    # Educational sentence length.
+    if 8 <= count <= 40:
+        score += 2
+
+    elif 5 <= count <= 50:
+        score += 1
+
+    lower = sentence.lower()
+
+    # Definitions.
+    for pattern in DEFINITION_PATTERNS:
+
+        if pattern in lower:
+            score += 3
+
+    # Concepts.
+    for pattern in CONCEPT_PATTERNS:
+
+        if pattern in lower:
+            score += 2
+
+    # Classifications.
+    for pattern in TYPE_PATTERNS:
+
+        if pattern in lower:
+            score += 2
+
+    # Examples.
+    for pattern in EXAMPLE_PATTERNS:
+
+        if pattern in lower:
+            score += 2
+
+    # Penalize conversation.
+    if is_conversational_sentence(
+        sentence
+    ):
+        score -= 4
+
+    return score
 
 
 # ============================================================
 # SENTENCE SCORING
 # ============================================================
 
-def score_sentences(sentences, keywords):
+def score_sentences(
+    sentences,
+    important_terms=None
+):
 
-    keyword_set = set(
-        word.lower()
-        for word in keywords
+    important_terms = (
+        important_terms or []
+    )
+
+    term_set = set(
+        term.lower()
+        for term in important_terms
     )
 
     scored = []
 
-    for index, sentence in enumerate(sentences):
+    for index, sentence in enumerate(
+        sentences
+    ):
 
-        words = extract_words(sentence)
+        words = extract_words(
+            sentence
+        )
 
-        score = 0
+        if not words:
+            continue
 
+        score = sentence_quality(
+            sentence
+        )
+
+        # Individual term relevance.
         for word in words:
 
-            if word in keyword_set:
+            if word in term_set:
                 score += 1
 
-        # Prefer moderately detailed sentences
-        word_count = len(words)
-
-        if 8 <= word_count <= 40:
-            score += 1
-
-        # Slight preference for early explanatory content
+        # Slight preference to early explanatory
+        # sentences.
         if index < 3:
             score += 0.5
+
+        # Penalize fragments.
+        if len(words) < 5:
+            score -= 2
+
+        # Penalize extremely long sentences.
+        if len(words) > 60:
+            score -= 1
 
         scored.append(
             (
@@ -202,34 +1193,6 @@ def score_sentences(sentences, keywords):
 
 
 # ============================================================
-# REMOVE DUPLICATES
-# ============================================================
-
-def remove_duplicate_sentences(sentences):
-
-    result = []
-
-    seen = set()
-
-    for sentence in sentences:
-
-        normalized = re.sub(
-            r"\s+",
-            " ",
-            sentence.lower()
-        ).strip()
-
-        if normalized in seen:
-            continue
-
-        seen.add(normalized)
-
-        result.append(sentence)
-
-    return result
-
-
-# ============================================================
 # SUMMARY
 # ============================================================
 
@@ -238,28 +1201,40 @@ def generate_summary(
     max_sentences=6
 ):
 
-    text = normalize_text(text)
+    text = normalize_text(
+        text
+    )
 
     if not text:
-        return "No transcript available for summary."
+        return (
+            "No transcript available for summary."
+        )
 
-    sentences = split_sentences(text)
-
-    if not sentences:
-        return text[:1000]
+    sentences = split_sentences(
+        text
+    )
 
     sentences = remove_duplicate_sentences(
         sentences
     )
 
-    keywords = extract_keywords(
-        text,
-        limit=20
+    if not sentences:
+        return text[:1000]
+
+    frequencies = word_frequency(
+        text
     )
+
+    important_words = [
+        word
+        for word, _ in frequencies.most_common(
+            30
+        )
+    ]
 
     scored = score_sentences(
         sentences,
-        keywords
+        important_words
     )
 
     scored.sort(
@@ -267,21 +1242,38 @@ def generate_summary(
         reverse=True
     )
 
-    selected = scored[
-        :max_sentences
-    ]
+    selected = []
 
-    # Restore original order
+    for item in scored:
+
+        if len(selected) >= max_sentences:
+            break
+
+        sentence = item[2]
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        selected.append(item)
+
+    # If filtering removed everything,
+    # use original ranked sentences.
+    if not selected:
+        selected = scored[
+            :max_sentences
+        ]
+
+    # Restore transcript order.
     selected.sort(
         key=lambda item: item[1]
     )
 
-    summary = " ".join(
-        sentence
-        for _, _, sentence in selected
-    )
-
-    return summary.strip()
+    return " ".join(
+        item[2]
+        for item in selected
+    ).strip()
 
 
 # ============================================================
@@ -293,28 +1285,34 @@ def generate_key_points(
     limit=8
 ):
 
-    text = normalize_text(text)
+    text = normalize_text(
+        text
+    )
 
     if not text:
         return []
 
-    sentences = split_sentences(text)
+    sentences = remove_duplicate_sentences(
+        split_sentences(text)
+    )
 
     if not sentences:
         return []
 
-    sentences = remove_duplicate_sentences(
-        sentences
+    frequencies = word_frequency(
+        text
     )
 
-    keywords = extract_keywords(
-        text,
-        limit=20
-    )
+    important_words = [
+        word
+        for word, _ in frequencies.most_common(
+            30
+        )
+    ]
 
     scored = score_sentences(
         sentences,
-        keywords
+        important_words
     )
 
     scored.sort(
@@ -323,103 +1321,597 @@ def generate_key_points(
     )
 
     points = []
+    selected_word_sets = []
 
-    for _, _, sentence in scored:
+    for score, _, sentence in scored:
+
+        if len(points) >= limit:
+            break
+
+        if score < 2:
+            continue
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        words = extract_words(
+            sentence
+        )
+
+        if len(words) < 6:
+            continue
+
+        # Avoid near duplicates.
+        word_set = set(words)
+
+        duplicate = False
+
+        for existing_words in selected_word_sets:
+
+            if not existing_words:
+                continue
+
+            overlap = (
+                len(
+                    word_set.intersection(
+                        existing_words
+                    )
+                )
+                /
+                max(
+                    1,
+                    min(
+                        len(word_set),
+                        len(existing_words)
+                    )
+                )
+            )
+
+            if overlap >= 0.75:
+                duplicate = True
+                break
+
+        if duplicate:
+            continue
+
+        points.append(
+            sentence.strip()
+        )
+
+        selected_word_sets.append(
+            word_set
+        )
+
+    return points
+
+
+# ============================================================
+# TOPICS
+# ============================================================
+
+def generate_topics(
+    text,
+    limit=8
+):
+
+    text = normalize_text(
+        text
+    )
+
+    if not text:
+        return []
+
+    result = []
+    used = set()
+
+    # --------------------------------------------------------
+    # Prefer actual multi-word concepts.
+    # --------------------------------------------------------
+
+    phrases = extract_phrase_candidates(
+        text
+    )
+
+    for phrase in phrases:
+
+        if len(result) >= limit:
+            break
+
+        # A topic must be meaningful.
+        if len(
+            phrase.split()
+        ) < 2:
+            continue
+
+        key = phrase.lower()
+
+        if key in used:
+            continue
+
+        # Require actual appearance.
+        if phrase_occurrences(
+            text,
+            phrase
+        ) <= 0:
+            continue
+
+        result.append(
+            format_term(phrase)
+        )
+
+        used.add(key)
+
+    # --------------------------------------------------------
+    # Individual topic terms.
+    # --------------------------------------------------------
+
+    frequencies = word_frequency(
+        text
+    )
+
+    candidates = []
+
+    for word, frequency in frequencies.items():
+
+        if not is_valid_term(word):
+            continue
+
+        score = frequency
+
+        # Terms used in educational sentences
+        # receive additional importance.
+        for sentence in split_sentences(
+            text
+        ):
+
+            if word not in extract_words(
+                sentence
+            ):
+                continue
+
+            lower = sentence.lower()
+
+            if any(
+                pattern in lower
+                for pattern in (
+                    DEFINITION_PATTERNS
+                    + CONCEPT_PATTERNS
+                    + TYPE_PATTERNS
+                )
+            ):
+                score += 3
+
+        candidates.append(
+            (
+                word,
+                score
+            )
+        )
+
+    candidates.sort(
+        key=lambda item: item[1],
+        reverse=True
+    )
+
+    for word, _ in candidates:
+
+        if len(result) >= limit:
+            break
+
+        key = word.lower()
+
+        if key in used:
+            continue
+
+        # Do not show a single word if it is already
+        # inside a displayed phrase.
+        if any(
+            key in phrase.split()
+            for phrase in used
+            if " " in phrase
+        ):
+            continue
+
+        result.append(
+            format_term(word)
+        )
+
+        used.add(key)
+
+    return result[:limit]
+
+
+# ============================================================
+# DEFINITION DETECTION
+# ============================================================
+
+def contains_definition_pattern(
+    sentence
+):
+
+    lower = sentence.lower()
+
+    return any(
+        pattern in lower
+        for pattern in DEFINITION_PATTERNS
+    )
+
+
+def extract_definition_sentences(
+    sentences
+):
+
+    definitions = []
+
+    for sentence in sentences:
 
         sentence = sentence.strip()
 
         if not sentence:
             continue
 
-        if sentence in points:
+        if is_conversational_sentence(
+            sentence
+        ):
             continue
 
-        points.append(sentence)
-
-        if len(points) >= limit:
-            break
-
-    return points
-
-
-# ============================================================
-# IMPORTANT TOPICS
-# ============================================================
-
-# ============================================================
-# IMPORTANT TOPICS
-# ============================================================
-
-def generate_topics(text, limit=8):
-
-    text = normalize_text(text)
-
-    if not text:
-        return []
-
-    keywords = extract_keywords(
-        text,
-        limit=20
-    )
-
-    # Words that should never become topics
-    invalid_topics = {
-        "not",
-        "need",
-        "given",
-        "built",
-        "wait",
-        "make",
-        "feel",
-        "move",
-        "get",
-        "help",
-        "know",
-        "want",
-        "come",
-        "like",
-        "good",
-        "thing",
-        "time",
-        "people",
-        "something"
-    }
-
-    topics = []
-
-    for keyword in keywords:
-
-        keyword = keyword.strip().lower()
-
-        if keyword in invalid_topics:
+        if not contains_definition_pattern(
+            sentence
+        ):
             continue
 
-        if len(keyword) < 4:
+        words = extract_words(
+            sentence
+        )
+
+        if len(words) < 6:
             continue
 
-        topic = keyword.title()
+        if len(words) > 45:
+            continue
 
-        if topic not in topics:
-            topics.append(topic)
+        definitions.append(
+            sentence
+        )
 
-        if len(topics) >= limit:
-            break
+    return remove_duplicate_sentences(
+        definitions
+    )[:5]
 
-    return topics
 
 # ============================================================
-# IMPORTANT TERMS
+# CONCEPT EXTRACTION
 # ============================================================
 
-def generate_important_terms(
-    text,
-    limit=12
+def extract_concept_sentences(
+    sentences
 ):
 
-    return extract_keywords(
-        text,
-        limit=limit
+    candidates = []
+
+    for sentence in sentences:
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        lower = sentence.lower()
+
+        if not any(
+            pattern in lower
+            for pattern in CONCEPT_PATTERNS
+        ):
+            continue
+
+        words = extract_words(
+            sentence
+        )
+
+        if len(words) < 7:
+            continue
+
+        if len(words) > 45:
+            continue
+
+        candidates.append(
+            sentence
+        )
+
+    return remove_duplicate_sentences(
+        candidates
+    )[:8]
+
+
+# ============================================================
+# CLASSIFICATION EXTRACTION
+# ============================================================
+
+def extract_type_sentences(
+    sentences
+):
+
+    candidates = []
+
+    for sentence in sentences:
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        lower = sentence.lower()
+
+        if not any(
+            pattern in lower
+            for pattern in TYPE_PATTERNS
+        ):
+            continue
+
+        words = extract_words(
+            sentence
+        )
+
+        if len(words) < 5:
+            continue
+
+        candidates.append(
+            sentence
+        )
+
+    return remove_duplicate_sentences(
+        candidates
+    )[:6]
+
+
+# ============================================================
+# EXAMPLE EXTRACTION
+# ============================================================
+
+def extract_example_sentences(
+    sentences
+):
+
+    candidates = []
+
+    for sentence in sentences:
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        lower = sentence.lower()
+
+        if not any(
+            pattern in lower
+            for pattern in EXAMPLE_PATTERNS
+        ):
+            continue
+
+        words = extract_words(
+            sentence
+        )
+
+        if len(words) < 5:
+            continue
+
+        if len(words) > 45:
+            continue
+
+        candidates.append(
+            sentence
+        )
+
+    return remove_duplicate_sentences(
+        candidates
+    )[:6]
+
+
+# ============================================================
+# IMPORTANT STUDY POINTS
+# ============================================================
+
+def generate_important_study_points(
+    text,
+    limit=10
+):
+
+    sentences = remove_duplicate_sentences(
+        split_sentences(text)
     )
+
+    if not sentences:
+        return []
+
+    frequencies = word_frequency(
+        text
+    )
+
+    important_words = [
+        word
+        for word, _ in frequencies.most_common(
+            40
+        )
+    ]
+
+    scored = score_sentences(
+        sentences,
+        important_words
+    )
+
+    candidates = []
+
+    for score, index, sentence in scored:
+
+        if score < 2:
+            continue
+
+        if is_conversational_sentence(
+            sentence
+        ):
+            continue
+
+        words = extract_words(
+            sentence
+        )
+
+        if len(words) < 6:
+            continue
+
+        if len(words) > 50:
+            continue
+
+        candidates.append(
+            (
+                score,
+                index,
+                sentence
+            )
+        )
+
+    candidates.sort(
+        key=lambda item: item[0],
+        reverse=True
+    )
+
+    result = []
+    selected_sets = []
+
+    for score, _, sentence in candidates:
+
+        if len(result) >= limit:
+            break
+
+        words = set(
+            extract_words(sentence)
+        )
+
+        duplicate = False
+
+        for old_words in selected_sets:
+
+            overlap = (
+                len(
+                    words.intersection(
+                        old_words
+                    )
+                )
+                /
+                max(
+                    1,
+                    min(
+                        len(words),
+                        len(old_words)
+                    )
+                )
+            )
+
+            if overlap >= 0.75:
+                duplicate = True
+                break
+
+        if duplicate:
+            continue
+
+        result.append(
+            sentence.strip()
+        )
+
+        selected_sets.append(
+            words
+        )
+
+    return result
+
+
+# ============================================================
+# QUICK REVISION
+# ============================================================
+
+def generate_quick_revision(
+    definitions,
+    concepts,
+    types,
+    examples,
+    important_points,
+    limit=8
+):
+
+    revision = []
+    seen = set()
+
+    def add(text, prefix=""):
+
+        if not text:
+            return
+
+        final_text = (
+            prefix + text
+            if prefix
+            else text
+        )
+
+        key = normalize_for_comparison(
+            final_text
+        )
+
+        if not key:
+            return
+
+        if key in seen:
+            return
+
+        seen.add(key)
+
+        revision.append(
+            final_text
+        )
+
+    for item in definitions:
+
+        if len(revision) >= limit:
+            break
+
+        add(
+            item,
+            "Definition: "
+        )
+
+    for item in types:
+
+        if len(revision) >= limit:
+            break
+
+        add(item)
+
+    for item in concepts:
+
+        if len(revision) >= limit:
+            break
+
+        add(item)
+
+    for item in examples:
+
+        if len(revision) >= limit:
+            break
+
+        add(
+            item,
+            "Example: "
+        )
+
+    for item in important_points:
+
+        if len(revision) >= limit:
+            break
+
+        add(item)
+
+    return revision[:limit]
 
 
 # ============================================================
@@ -428,36 +1920,470 @@ def generate_important_terms(
 
 def generate_study_notes(text):
 
-    text = normalize_text(text)
+    text = normalize_text(
+        text
+    )
+
+    empty_result = {
+        "overview": "No content available.",
+        "definitions": [],
+        "concepts": [],
+        "types": [],
+        "examples": [],
+        "important_points": [],
+        "key_points": [],
+        "important_terms": [],
+        "quick_revision": []
+    }
 
     if not text:
+        return empty_result
+
+    print(
+        "  ├─ Extracting study sentences..."
+    )
+
+    sentences = remove_duplicate_sentences(
+        split_sentences(text)
+    )
+
+    if not sentences:
 
         return {
-            "overview": "No content available.",
-            "key_points": [],
-            "important_terms": []
+            **empty_result,
+            "overview":
+                "No readable study content available."
         }
 
-    overview = generate_summary(
-        text,
-        max_sentences=4
+    # --------------------------------------------------------
+    # DEFINITIONS
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Extracting accurate definitions..."
     )
 
-    key_points = generate_key_points(
-        text,
-        limit=8
+    definitions = (
+        extract_definition_sentences(
+            sentences
+        )
     )
 
-    important_terms = generate_important_terms(
-        text,
-        limit=12
+    # --------------------------------------------------------
+    # CONCEPTS
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Extracting main concepts..."
+    )
+
+    concepts = (
+        extract_concept_sentences(
+            sentences
+        )
+    )
+
+    # --------------------------------------------------------
+    # TYPES
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Extracting actual classifications..."
+    )
+
+    types = (
+        extract_type_sentences(
+            sentences
+        )
+    )
+
+    # --------------------------------------------------------
+    # EXAMPLES
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Extracting examples and applications..."
+    )
+
+    examples = (
+        extract_example_sentences(
+            sentences
+        )
+    )
+
+    # --------------------------------------------------------
+    # IMPORTANT POINTS
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Selecting important study points..."
+    )
+
+    important_points = (
+        generate_important_study_points(
+            text,
+            limit=10
+        )
+    )
+
+    # --------------------------------------------------------
+    # IMPORTANT TERMS
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Extracting important terminology..."
+    )
+
+    important_terms = (
+        generate_important_terms(
+            text,
+            limit=12
+        )
+    )
+
+    # --------------------------------------------------------
+    # OVERVIEW
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Creating study overview..."
+    )
+
+    overview_parts = []
+
+    for item in definitions:
+
+        if len(overview_parts) >= 2:
+            break
+
+        overview_parts.append(
+            item
+        )
+
+    for item in concepts:
+
+        if len(overview_parts) >= 3:
+            break
+
+        if normalize_for_comparison(
+            item
+        ) in {
+            normalize_for_comparison(
+                x
+            )
+            for x in overview_parts
+        }:
+            continue
+
+        overview_parts.append(
+            item
+        )
+
+    if overview_parts:
+
+        overview = " ".join(
+            overview_parts
+        )
+
+    else:
+
+        overview = generate_summary(
+            text,
+            max_sentences=3
+        )
+
+    # --------------------------------------------------------
+    # QUICK REVISION
+    # --------------------------------------------------------
+
+    print(
+        "  ├─ Creating quick revision..."
+    )
+
+    quick_revision = (
+        generate_quick_revision(
+            definitions=definitions,
+            concepts=concepts,
+            types=types,
+            examples=examples,
+            important_points=important_points,
+            limit=8
+        )
+    )
+
+    print(
+        "  └─ Study notes completed."
     )
 
     return {
         "overview": overview,
-        "key_points": key_points,
-        "important_terms": important_terms
+        "definitions": definitions,
+        "concepts": concepts,
+        "types": types,
+        "examples": examples,
+        "important_points": important_points,
+        "key_points": important_points,
+        "important_terms": important_terms,
+        "quick_revision": quick_revision
     }
+
+
+# ============================================================
+# QUIZ HELPERS
+# ============================================================
+
+def clean_answer(answer):
+
+    if not answer:
+        return ""
+
+    return answer.strip(
+        ".,;:!?()[]{}\"'“”‘’"
+    )
+
+
+def is_good_quiz_answer(answer):
+
+    if not answer:
+        return False
+
+    words = extract_words(
+        answer
+    )
+
+    if not words:
+        return False
+
+    if len(words) == 1:
+
+        word = words[0]
+
+        if not is_valid_term(word):
+            return False
+
+    # Multi-word answers must also be meaningful.
+    for word in words:
+
+        if word in STOPWORDS:
+            continue
+
+        if word in CONVERSATIONAL_WORDS:
+            return False
+
+    return True
+
+
+# ============================================================
+# ANSWER CANDIDATES
+# ============================================================
+
+def find_answer_candidates(
+    sentence,
+    frequencies
+):
+
+    words = extract_words(
+        sentence
+    )
+
+    candidates = []
+
+    for word in words:
+
+        if not is_valid_term(
+            word
+        ):
+            continue
+
+        # Answers should have some evidence
+        # in the transcript.
+        if frequencies[word] < 1:
+            continue
+
+        candidates.append(
+            word
+        )
+
+    # Preserve sentence order.
+    result = []
+    seen = set()
+
+    for candidate in candidates:
+
+        key = candidate.lower()
+
+        if key in seen:
+            continue
+
+        seen.add(key)
+
+        result.append(
+            candidate
+        )
+
+    return result
+
+
+# ============================================================
+# MAKE QUESTION
+# ============================================================
+
+def make_blank_question(
+    sentence,
+    answer
+):
+
+    pattern = re.compile(
+        r"\b" +
+        re.escape(answer) +
+        r"\b",
+        flags=re.IGNORECASE
+    )
+
+    question = pattern.sub(
+        "_____",
+        sentence,
+        count=1
+    )
+
+    if question == sentence:
+        return None
+
+    if question.count(
+        "_____"
+    ) != 1:
+        return None
+
+    return question
+
+
+# ============================================================
+# QUESTION VALIDATION
+# ============================================================
+
+def validate_quiz_question(
+    question
+):
+
+    if not question:
+        return False
+
+    if question.count(
+        "_____"
+    ) != 1:
+        return False
+
+    words = extract_words(
+        question
+    )
+
+    if len(words) < 7:
+        return False
+
+    return True
+
+
+# ============================================================
+# DISTRACTORS
+# ============================================================
+
+def select_distractors(
+    answer,
+    sentence,
+    frequencies,
+    limit=3
+):
+
+    answer_lower = answer.lower()
+
+    sentence_words = set(
+        extract_words(sentence)
+    )
+
+    candidates = []
+
+    for word, frequency in frequencies.most_common():
+
+        word_lower = word.lower()
+
+        if word_lower == answer_lower:
+            continue
+
+        if word_lower in sentence_words:
+            # Avoid using another word from the same
+            # sentence when it would make the question
+            # ambiguous.
+            continue
+
+        if not is_good_quiz_answer(
+            word
+        ):
+            continue
+
+        # Similar lexical size helps presentation.
+        length_difference = abs(
+            len(word)
+            - len(answer)
+        )
+
+        if length_difference > 10:
+            continue
+
+        candidates.append(
+            (
+                word,
+                frequency
+            )
+        )
+
+    # If strict filtering does not provide enough
+    # options, use meaningful transcript terms.
+    if len(candidates) < limit:
+
+        candidates = []
+
+        for word, frequency in frequencies.most_common():
+
+            word_lower = word.lower()
+
+            if word_lower == answer_lower:
+                continue
+
+            if not is_good_quiz_answer(
+                word
+            ):
+                continue
+
+            candidates.append(
+                (
+                    word,
+                    frequency
+                )
+            )
+
+    result = []
+    seen = set()
+
+    for word, _ in candidates:
+
+        key = word.lower()
+
+        if key in seen:
+            continue
+
+        if key == answer_lower:
+            continue
+
+        result.append(
+            word
+        )
+
+        seen.add(key)
+
+        if len(result) >= limit:
+            break
+
+    return result
 
 
 # ============================================================
@@ -469,149 +2395,281 @@ def generate_quiz(
     number_of_questions=5
 ):
 
-    text = normalize_text(text)
+    text = normalize_text(
+        text
+    )
 
     if not text:
         return []
 
-    sentences = split_sentences(text)
+    sentences = remove_duplicate_sentences(
+        split_sentences(text)
+    )
 
     if not sentences:
         return []
 
-    keywords = extract_keywords(
-        text,
-        limit=30
+    frequencies = word_frequency(
+        text
     )
 
-    if len(keywords) < 4:
+    if len(frequencies) < 4:
         return []
+
+    # --------------------------------------------------------
+    # Rank sentences.
+    # --------------------------------------------------------
+
+    important_words = [
+        word
+        for word, _ in frequencies.most_common(
+            40
+        )
+    ]
+
+    scored = score_sentences(
+        sentences,
+        important_words
+    )
+
+    scored.sort(
+        key=lambda item: item[0],
+        reverse=True
+    )
 
     questions = []
 
     used_answers = set()
+    used_questions = set()
 
-    for index, sentence in enumerate(sentences):
+    # --------------------------------------------------------
+    # Build transcript-grounded questions.
+    # --------------------------------------------------------
+
+    for score, _, sentence in scored:
 
         if len(questions) >= number_of_questions:
             break
 
-        words = extract_words(sentence)
-
-        candidates = []
-
-        for word in words:
-
-            if word in STOPWORDS:
-                continue
-
-            if len(word) < 4:
-                continue
-
-            if word in keywords:
-                candidates.append(word)
-
-        if not candidates:
+        if score < 2:
             continue
 
-        answer = None
-
-        for candidate in candidates:
-
-            if candidate not in used_answers:
-
-                answer = candidate
-                break
-
-        if not answer:
+        if is_conversational_sentence(
+            sentence
+        ):
             continue
 
-        used_answers.add(answer)
-
-        # Replace answer in original sentence
-        question_text = re.sub(
-            re.escape(answer),
-            "_____",
-            sentence,
-            count=1,
-            flags=re.IGNORECASE
+        candidates = (
+            find_answer_candidates(
+                sentence,
+                frequencies
+            )
         )
 
-        wrong_answers = []
+        # Prefer meaningful terms.
+        candidates.sort(
+            key=lambda word: (
+                -frequencies[word],
+                -len(word)
+            )
+        )
 
-        for keyword in keywords:
+        for answer in candidates:
 
-            if keyword.lower() == answer.lower():
-                continue
+            if len(questions) >= number_of_questions:
+                break
 
-            if keyword.lower() in [
-                x.lower()
-                for x in wrong_answers
-            ]:
-                continue
-
-            wrong_answers.append(
-                keyword
+            answer = clean_answer(
+                answer
             )
 
-            if len(wrong_answers) == 3:
-                break
+            answer_key = answer.lower()
 
-        if len(wrong_answers) < 3:
-            continue
+            if answer_key in used_answers:
+                continue
 
-        options = [
-            answer,
-            wrong_answers[0],
-            wrong_answers[1],
-            wrong_answers[2]
-        ]
+            question_text = (
+                make_blank_question(
+                    sentence,
+                    answer
+                )
+            )
 
-        # Rotate options
-        rotation = index % 4
+            if not validate_quiz_question(
+                question_text
+            ):
+                continue
 
-        options = (
-            options[rotation:]
-            + options[:rotation]
-        )
+            normalized_question = (
+                normalize_for_comparison(
+                    question_text
+                )
+            )
 
-        questions.append({
+            if normalized_question in used_questions:
+                continue
 
-            "question": question_text,
+            # ------------------------------------------------
+            # Get transcript-grounded distractors.
+            # ------------------------------------------------
 
-            "options": options,
+            distractors = (
+                select_distractors(
+                    answer=answer,
+                    sentence=sentence,
+                    frequencies=frequencies,
+                    limit=3
+                )
+            )
 
-            "answer": answer
+            if len(distractors) < 3:
+                continue
 
-        })
+            options = [
+                answer,
+                distractors[0],
+                distractors[1],
+                distractors[2]
+            ]
+
+            normalized_options = [
+                option.lower()
+                for option in options
+            ]
+
+            if len(
+                set(normalized_options)
+            ) != 4:
+                continue
+
+            questions.append(
+                {
+                    "question":
+                        question_text,
+
+                    "options":
+                        options,
+
+                    "answer":
+                        answer
+                }
+            )
+
+            used_answers.add(
+                answer_key
+            )
+
+            used_questions.add(
+                normalized_question
+            )
+
+            break
 
     return questions
 
 
 # ============================================================
-# CONTENT STATISTICS
+# STATISTICS
 # ============================================================
 
-def generate_statistics(text):
+def generate_statistics(
+    text
+):
 
-    text = normalize_text(text)
+    text = normalize_text(
+        text
+    )
 
-    words = extract_words(text)
+    words = extract_words(
+        text
+    )
 
-    sentences = split_sentences(text)
+    sentences = split_sentences(
+        text
+    )
 
-    unique_words = set(words)
+    unique_words = set(
+        words
+    )
+
+    if not words:
+
+        return {
+            "word_count": 0,
+            "sentence_count": 0,
+            "unique_word_count": 0,
+            "reading_time_minutes": 0
+        }
+
+    # 200 words/minute.
+    reading_time = max(
+        1,
+        round(
+            len(words) / 200
+        )
+    )
 
     return {
-        "word_count": len(words),
-        "sentence_count": len(sentences),
-        "unique_word_count": len(unique_words),
-        "reading_time_minutes": max(
-            1,
-            round(
-                len(words) / 200
-            )
-        )
+        "word_count":
+            len(words),
+
+        "sentence_count":
+            len(sentences),
+
+        "unique_word_count":
+            len(unique_words),
+
+        "reading_time_minutes":
+            reading_time
+    }
+
+
+# ============================================================
+# EMPTY RESULT
+# ============================================================
+
+def empty_ai_result():
+
+    return {
+        "summary":
+            "No transcript available.",
+
+        "key_points": [],
+
+        "topics": [],
+
+        "study_notes": {
+            "overview":
+                "No transcript available.",
+
+            "definitions": [],
+
+            "concepts": [],
+
+            "types": [],
+
+            "examples": [],
+
+            "important_points": [],
+
+            "key_points": [],
+
+            "important_terms": [],
+
+            "quick_revision": []
+        },
+
+        "quiz": [],
+
+        "quiz_available":
+            False,
+
+        "statistics": {
+            "word_count": 0,
+            "sentence_count": 0,
+            "unique_word_count": 0,
+            "reading_time_minutes": 0
+        }
     }
 
 
@@ -621,101 +2679,150 @@ def generate_statistics(text):
 
 def process_with_ai(text):
 
-    text = normalize_text(text)
+    text = normalize_text(
+        text
+    )
 
     if not text:
-
-        return {
-
-            "summary":
-                "No transcript available.",
-
-            "key_points": [],
-
-            "topics": [],
-
-            "study_notes": {
-
-                "overview":
-                    "No transcript available.",
-
-                "key_points": [],
-
-                "important_terms": []
-
-            },
-
-            "quiz": [],
-
-            "statistics": {
-
-                "word_count": 0,
-
-                "sentence_count": 0,
-
-                "unique_word_count": 0,
-
-                "reading_time_minutes": 0
-
-            }
-
-        }
+        return empty_ai_result()
 
     print()
-    print("=" * 40)
+    print("=" * 60)
     print("PHASE 2 AI PROCESSING")
-    print("=" * 40)
+    print("=" * 60)
 
-    print("Generating summary...")
+    # --------------------------------------------------------
+    # SUMMARY
+    # --------------------------------------------------------
+
+    print(
+        "Generating summary..."
+    )
 
     summary = generate_summary(
-        text
+        text,
+        max_sentences=6
     )
 
-    print("Generating key points...")
+    # --------------------------------------------------------
+    # KEY POINTS
+    # --------------------------------------------------------
+
+    print(
+        "Generating accurate key points..."
+    )
 
     key_points = generate_key_points(
-        text
+        text,
+        limit=8
     )
 
-    print("Extracting topics...")
+    # --------------------------------------------------------
+    # TOPICS
+    # --------------------------------------------------------
+
+    print(
+        "Extracting important topics..."
+    )
 
     topics = generate_topics(
-        text
+        text,
+        limit=8
     )
 
-    print("Generating study notes...")
+    # --------------------------------------------------------
+    # STUDY NOTES
+    # --------------------------------------------------------
+
+    print(
+        "Generating study notes..."
+    )
 
     study_notes = generate_study_notes(
         text
     )
 
-    print("Generating quiz...")
+    # --------------------------------------------------------
+    # QUIZ
+    # --------------------------------------------------------
 
-    quiz = generate_quiz(
-        text
+    print(
+        "Generating transcript-grounded quiz..."
     )
 
-    print("Generating statistics...")
+    quiz = generate_quiz(
+        text,
+        number_of_questions=5
+    )
+
+    quiz_available = (
+        isinstance(
+            quiz,
+            list
+        )
+        and
+        len(quiz) > 0
+    )
+
+    if quiz_available:
+
+        print(
+            "Quiz generated successfully: "
+            f"{len(quiz)} question(s)"
+        )
+
+    else:
+
+        print(
+            "Quiz not generated."
+        )
+
+        print(
+            "Reason: insufficient suitable "
+            "transcript-grounded information."
+        )
+
+    # --------------------------------------------------------
+    # STATISTICS
+    # --------------------------------------------------------
+
+    print(
+        "Generating statistics..."
+    )
 
     statistics = generate_statistics(
         text
     )
 
-    print("Phase 2 processing completed.")
+    # --------------------------------------------------------
+    # COMPLETE
+    # --------------------------------------------------------
+
+    print()
+    print(
+        "Phase 2 processing completed."
+    )
+    print("=" * 60)
 
     return {
+        "summary":
+            summary,
 
-        "summary": summary,
+        "key_points":
+            key_points,
 
-        "key_points": key_points,
+        "topics":
+            topics,
 
-        "topics": topics,
+        "study_notes":
+            study_notes,
 
-        "study_notes": study_notes,
+        "quiz":
+            quiz,
 
-        "quiz": quiz,
+        "quiz_available":
+            quiz_available,
 
-        "statistics": statistics
-
+        "statistics":
+            statistics
     }

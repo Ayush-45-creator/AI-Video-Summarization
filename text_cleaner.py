@@ -3,36 +3,131 @@ import unicodedata
 
 
 # ============================================================
-# FILLER WORDS / SPEECH NOISE
+# FILLER CATEGORIES  (Phase-4b — Moderate cleaning policy)
+# ============================================================
+# Three categories instead of one flat list:
+#
+#   UNCONDITIONAL_FILLERS  → pure vocalizations, safe to remove
+#                             anywhere in the text.
+#   PARENTHETICAL_FILLERS  → discourse markers removed ONLY when
+#                             they appear in clear filler positions
+#                             (between commas, after sentence-end,
+#                             at line start before a comma, etc.).
+#   HINDI_MARATHI_HESITATIONS → standalone Devanagari hesitation
+#                             words removed anywhere (word-bounded).
+#
+# Ambiguous words like "right", "well", "actually", "basically",
+# "literally" are parenthetical-only so meaning is preserved when
+# they act as content ("the right answer", "well-defined",
+# "actually correct").
 # ============================================================
 
-FILLER_PHRASES = [
-    # English conversational fillers
+UNCONDITIONAL_FILLERS = [
+    # Pure English vocalizations — safe to remove anywhere
+    "um",
+    "uh",
+    "uhh",
+    "umm",
+    "er",
+    "erm",
+    "err",
+    "ehm",
+    "ah",
+    "ahh",
+    "eh",
+    "hmm",
+    "hmmm",
+    "mm",
+    "mmm",
+    "mhm",
+    "ahem",
+]
+
+
+PARENTHETICAL_FILLERS = [
+    # Multi-word English discourse markers (longest first matters)
     "you know what",
     "you know",
     "i mean",
-    "i think",
     "sort of",
     "kind of",
     "you see",
+
+    # Single-word English discourse markers (removed only in
+    # clear filler position; kept when used as content)
     "basically",
     "actually",
     "literally",
+    "well",
     "right",
     "okay",
     "ok",
-    "well",
 
-    # Common speech fillers
-    "um",
-    "uh",
-    "erm",
-    "hmm",
-    "mm",
-    "ah",
-    "uhh",
-    "umm",
+    # Hindi / Marathi discourse markers (romanized)
+    "matlab",
+    "yaani",
+    "mhanje",
+
+    # Hindi / Marathi discourse markers (Devanagari)
+    "मतलब",
+    "यानी",
+    "म्हणजे",
 ]
+
+
+HINDI_MARATHI_HESITATIONS = [
+    # Standalone Devanagari hesitation words — removed anywhere
+    # (word-bounded, so आप / आना / आज stay untouched)
+    "आ",
+]
+
+
+# ============================================================
+# FUNCTION WORDS (for repeated-word collapse rule)
+# ============================================================
+# Function words collapse fully (2+ → 1).
+# Content words collapse only at 3+ (3+ → 2), preserving
+# emphasis such as "no no" or "very very".
+# ============================================================
+
+FUNCTION_WORDS = {
+    "the", "a", "an",
+    "is", "are", "was", "were",
+    "of", "in", "on", "to", "for",
+    "and", "or",
+    "that", "this", "it",
+    "be", "been", "being",
+    "have", "has", "had",
+    "do", "does", "did",
+    "at", "by", "from", "with",
+    "as", "but", "if", "so",
+}
+
+
+# ============================================================
+# ABBREVIATIONS (for sentence-capitalization safety)
+# ============================================================
+# When a period follows one of these words, we do NOT capitalize
+# the next word (protects "Dr. Smith", "e.g. next", "fig. 3").
+# ============================================================
+
+ABBREVIATIONS = {
+    # Titles
+    "dr", "mr", "mrs", "ms", "prof",
+    # Common
+    "vs", "etc",
+    # References / figures
+    "fig", "eq", "ref", "vol", "eds", "ed",
+    # Months
+    "jan", "feb", "mar", "apr", "jun", "jul", "aug",
+    "sep", "sept", "oct", "nov", "dec",
+    # Multi-period abbreviations
+    "u.s", "u.k", "u.n", "u.s.a",
+    # Latin
+    "e.g", "i.e",
+    # Times with periods
+    "a.m", "p.m",
+}
 
 
 # ============================================================
@@ -51,6 +146,10 @@ UNWANTED_PATTERNS = [
 # ============================================================
 # TIMESTAMP PATTERNS
 # ============================================================
+# NOTE: The `\b\d{1,2}:\d{2}:\d{2}\b` pattern was REMOVED in
+# Phase-4b because it over-matched legitimate spoken times
+# such as "the exam is at 10:30:00".
+# ============================================================
 
 TIMESTAMP_PATTERNS = [
     # [00:00.000 --> 00:04.500]
@@ -61,10 +160,35 @@ TIMESTAMP_PATTERNS = [
 
     # [00:00]
     r"\[\s*\d{1,2}:\d{2}\s*\]",
-
-    # 00:00:00
-    r"\b\d{1,2}:\d{2}:\d{2}\b",
 ]
+
+
+# ============================================================
+# HELPER — BUILD FILLER ALTERNATION PATTERN
+# ============================================================
+
+def _build_filler_pattern(fillers):
+    """
+    Build a regex alternation for a list of filler words.
+
+    Multi-word fillers ("you know") become "you\\s+know" so
+    extra whitespace between words is handled.
+
+    Longest fillers are tried first so "you know what" matches
+    before "you know".
+    """
+
+    sorted_fillers = sorted(fillers, key=len, reverse=True)
+
+    parts = []
+
+    for filler in sorted_fillers:
+        escaped = r"\s+".join(
+            re.escape(word) for word in filler.split()
+        )
+        parts.append(escaped)
+
+    return "|".join(parts)
 
 
 # ============================================================
@@ -174,40 +298,166 @@ def normalize_line_breaks(text):
 
 
 # ============================================================
-# REMOVE FILLER PHRASES
+# REMOVE FILLER PHRASES  (Phase-4b — three-category removal)
 # ============================================================
 
 def remove_filler_phrases(text):
     """
-    Remove common conversational fillers.
+    Remove fillers per the Moderate cleaning policy:
 
-    Educational content is otherwise preserved.
+    - Unconditional fillers: vocalizations removed anywhere.
+    - Parenthetical fillers: removed only in clear filler
+      positions (between commas, before sentence end, at line
+      start with comma, or after a sentence-end punctuation).
+    - Hindi/Marathi hesitations: standalone Devanagari words.
+
+    Meaning-bearing use of ambiguous words ("right answer",
+    "well-defined", "actually correct") is preserved.
     """
 
     if not text:
         return ""
 
-    # Longer phrases first
-    phrases = sorted(
-        FILLER_PHRASES,
-        key=len,
-        reverse=True
-    )
+    # --------------------------------------------------------
+    # 1. UNCONDITIONAL FILLERS — remove anywhere (word-bounded)
+    # --------------------------------------------------------
 
-    for phrase in phrases:
+    if UNCONDITIONAL_FILLERS:
 
-        pattern = (
-            r"(?<!\w)"
-            + re.escape(phrase)
-            + r"(?!\w)"
-        )
+        pattern = _build_filler_pattern(UNCONDITIONAL_FILLERS)
 
         text = re.sub(
-            pattern,
+            r"(?<!\w)(?:" + pattern + r")(?!\w)",
             " ",
             text,
-            flags=re.IGNORECASE
+            flags=re.IGNORECASE | re.UNICODE
         )
+
+    # --------------------------------------------------------
+    # 2. PARENTHETICAL FILLERS — remove only in clear positions
+    # --------------------------------------------------------
+
+    if PARENTHETICAL_FILLERS:
+
+        para = _build_filler_pattern(PARENTHETICAL_FILLERS)
+
+        # Position A — ", filler," → ","
+        text = re.sub(
+            r",\s*(?:" + para + r")\s*,",
+            ",",
+            text,
+            flags=re.IGNORECASE | re.UNICODE
+        )
+
+        # Position B — ", filler." (or ! ? ।) → punctuation
+        text = re.sub(
+            r",\s*(?:" + para + r")\s*([.!?।])",
+            r"\1",
+            text,
+            flags=re.IGNORECASE | re.UNICODE
+        )
+
+        # Position C — start of line "filler, " → ""
+        text = re.sub(
+            r"(?m)^\s*(?:" + para + r")\s*,\s*",
+            "",
+            text,
+            flags=re.IGNORECASE | re.UNICODE
+        )
+
+        # Position D — ". filler, " → ". "
+        text = re.sub(
+            r"([.!?।])\s*(?:" + para + r")\s*,\s*",
+            r"\1 ",
+            text,
+            flags=re.IGNORECASE | re.UNICODE
+        )
+
+        # Position E — ". filler." (double punctuation) → ". "
+        text = re.sub(
+            r"([.!?।])\s*(?:" + para + r")\s*([.!?।])",
+            r"\1 ",
+            text,
+            flags=re.IGNORECASE | re.UNICODE
+        )
+
+        # Position F — ", filler" at end of line → ""
+        text = re.sub(
+            r",\s*(?:" + para + r")\s*$",
+            "",
+            text,
+            flags=re.IGNORECASE | re.UNICODE | re.MULTILINE
+        )
+
+    # --------------------------------------------------------
+    # 3. HINDI / MARATHI HESITATIONS — standalone Devanagari
+    # --------------------------------------------------------
+
+    for word in HINDI_MARATHI_HESITATIONS:
+
+        text = re.sub(
+            r"(?<!\w)" + re.escape(word) + r"(?!\w)",
+            " ",
+            text,
+            flags=re.UNICODE
+        )
+
+    return text
+
+
+# ============================================================
+# REMOVE ORPHAN PUNCTUATION  (Phase-4b — new)
+# ============================================================
+# Cleans up leftover punctuation after filler removal:
+#   ", ."   → "."
+#   ". ,"   → "."
+#   "?  ,"  → "?"
+#   ",,"    → ","
+#   leading/trailing comma on a line → removed
+# ============================================================
+
+def remove_orphan_punctuation(text):
+    """
+    Remove punctuation artifacts left behind by filler removal.
+    """
+
+    if not text:
+        return ""
+
+    # Terminator followed by comma → terminator only
+    text = re.sub(
+        r"([.!?।])\s*,",
+        r"\1",
+        text
+    )
+
+    # Comma followed by terminator → terminator only
+    text = re.sub(
+        r",\s*([.!?।])",
+        r"\1",
+        text
+    )
+
+    # Leading comma at start of line
+    text = re.sub(
+        r"(?m)^\s*,\s*",
+        "",
+        text
+    )
+
+    # Trailing comma at end of line
+    text = re.sub(
+        r"(?m)\s*,\s*$",
+        "",
+        text
+    )
+
+    # Multiple commas → single comma
+    text = re.sub(
+        r",(?:\s*,)+",
+        ",",
+        text
+    )
 
     return text
 
@@ -246,57 +496,82 @@ def normalize_spaces(text):
 
 
 # ============================================================
-# REMOVE REPEATED WORDS
+# REMOVE REPEATED WORDS  (Phase-4b — function vs content rule)
+# ============================================================
+# Function word (the, is, a, ...)     → 2+ collapse to 1
+# Content word (no, very, yes, ...)   → 3+ collapse to 2
+#                                       (2 kept — may be emphasis)
 # ============================================================
 
 def remove_repeated_words(text):
     """
-    Remove obvious Whisper repetitions.
+    Collapse obvious Whisper repetitions.
 
-    Example:
-        the the the model
-        ->
-        the the model
+    Rules:
+        Function word  the the / the the the     → "the"
+        Content word   no no  (2)                → "no no"  (kept)
+        Content word   no no no  (3+)            → "no no"
 
-    Two repetitions are intentionally retained.
+    Preserves meaningful emphasis while fixing accidental
+    duplicates like "the the" and "is is".
     """
 
     if not text:
         return ""
 
-    pattern = re.compile(
-        r"\b([^\W\d_][\w'-]*)"
-        r"(?:\s+\1){2,}\b",
+    # --------------------------------------------------------
+    # 1. Function words — collapse 2+ consecutive to 1
+    # --------------------------------------------------------
+
+    if FUNCTION_WORDS:
+
+        function_alt = "|".join(
+            sorted(FUNCTION_WORDS, key=len, reverse=True)
+        )
+
+        function_pattern = re.compile(
+            r"\b(" + function_alt + r")(?:\s+\1\b)+",
+            flags=re.IGNORECASE | re.UNICODE
+        )
+
+        text = function_pattern.sub(
+            r"\1",
+            text
+        )
+
+    # --------------------------------------------------------
+    # 2. Content words — collapse 3+ consecutive to 2
+    # --------------------------------------------------------
+
+    content_pattern = re.compile(
+        r"\b([^\W\d_][\w'-]*)(?:\s+\1\b){2,}",
         flags=re.IGNORECASE | re.UNICODE
     )
 
-    def replacement(match):
-
-        word = match.group(1)
-
-        return f"{word} {word}"
-
-    return pattern.sub(
-        replacement,
+    text = content_pattern.sub(
+        r"\1 \1",
         text
     )
 
+    return text
+
 
 # ============================================================
-# REMOVE REPEATED SHORT PHRASES
+# REMOVE REPEATED SHORT PHRASES  (kept, but DISABLED in pipeline)
+# ============================================================
+# Phase-4b: this function was too aggressive for educational
+# transcripts — it removed intentional repetition used by
+# lecturers for emphasis. The function is preserved here for
+# reference and possible opt-in use, but is NOT called from
+# clean_text().
 # ============================================================
 
 def remove_repeated_phrases(text):
     """
     Remove obvious repeated short phrases.
 
-    Example:
-        machine learning is important
-        machine learning is important
-
-    becomes one occurrence.
-
-    Only relatively short phrases are considered.
+    NOTE: Disabled in the Phase-4b pipeline — retained for
+    backward compatibility and possible opt-in use.
     """
 
     if not text:
@@ -450,13 +725,16 @@ def normalize_punctuation(text):
 
 
 # ============================================================
-# FIX PUNCTUATION SPACING
+# FIX PUNCTUATION SPACING  (Phase-4b — time-safe colon)
 # ============================================================
 
 def fix_punctuation_spacing(text):
     """
     Improve punctuation spacing while preserving
     English and Devanagari text.
+
+    A colon between two digits ("10:30", "3:2") is treated
+    as part of the token, not as punctuation.
     """
 
     if not text:
@@ -469,9 +747,34 @@ def fix_punctuation_spacing(text):
         text
     )
 
-    # Add missing space after punctuation
+    # Add missing space after punctuation — skip when the
+    # punctuation is a colon sitting between two digits.
+    def _add_space_after_punct(match):
+
+        punct = match.group(1)
+        next_char = match.group(2)
+        start = match.start()
+        source = match.string
+
+        if punct == ":":
+            if (
+                next_char.isdigit()
+                and start > 0
+                and source[start - 1].isdigit()
+            ):
+                return match.group(0)
+
+        return punct + " " + next_char
+
     text = re.sub(
         r"([,;:!?।॥])([^\s\n])",
+        _add_space_after_punct,
+        text
+    )
+
+    # Devanagari danda — explicit (Phase-4b clarity)
+    text = re.sub(
+        r"([।॥])([^\s\n])",
         r"\1 \2",
         text
     )
@@ -486,6 +789,104 @@ def fix_punctuation_spacing(text):
     text = re.sub(
         r"\s+\)",
         ")",
+        text
+    )
+
+    return text
+
+
+# ============================================================
+# CAPITALIZE SENTENCES  (Phase-4b — new)
+# ============================================================
+# Capitalizes the first ASCII lowercase letter after sentence
+# terminators (. ! ? ।) when followed by space + lowercase letter.
+#
+# Protects:
+#   - Abbreviations (Dr., Mr., etc., fig., e.g., a.m., ...)
+#   - Uppercase single-letter initials (J. Smith)
+#   - Decimals (3.14) — never matched because pattern requires
+#     whitespace after the period
+#   - Devanagari text (no case — untouched)
+# ============================================================
+
+def capitalize_sentences(text):
+    """
+    Capitalize the first letter of each sentence for ASCII text.
+
+    Protects:
+        - Abbreviations (Dr., Mr., fig., e.g., a.m., ...)
+        - Uppercase single-letter initials (J. Smith)
+    """
+
+    if not text:
+        return ""
+
+    # --------------------------------------------------------
+    # Capitalize the first ASCII lowercase letter of the
+    # whole transcript (start of document).
+    # --------------------------------------------------------
+
+    for index, char in enumerate(text):
+
+        if "a" <= char <= "z":
+            text = text[:index] + char.upper() + text[index + 1:]
+            break
+
+        if "A" <= char <= "Z":
+            break
+
+        if char.isalpha():
+            break
+
+    # --------------------------------------------------------
+    # Capitalize after sentence terminators
+    # --------------------------------------------------------
+
+    def _capitalize_after(match):
+
+        terminator = match.group(1)
+        spaces = match.group(2)
+        letter = match.group(3)
+
+        if terminator == ".":
+
+            start = match.start()
+            source = match.string
+
+            # NOTE: We do NOT skip on digit-before-period.
+            # A decimal like 3.14 never matches this pattern
+            # because the pattern requires whitespace after the
+            # period (3.14 has a digit, not whitespace).
+            # So "5. i think" IS a sentence boundary and should
+            # be capitalized.
+
+            # Extract word before period
+            k = start - 1
+            while k >= 0 and (
+                source[k].isalnum() or source[k] in ".-"
+            ):
+                k -= 1
+            word = source[k + 1:start]
+
+            if word.lower().rstrip(".") in ABBREVIATIONS:
+                return match.group(0)
+
+            # Single-uppercase-letter initial (e.g. "J. Smith")
+            # Lowercase single letters (c, a, i) are usually
+            # variables — allow capitalization.
+            if (
+                len(word) <= 2
+                and word.isalpha()
+                and word.isupper()
+            ):
+                return match.group(0)
+
+        return terminator + spaces + letter.upper()
+
+    pattern = re.compile(r"([.!?।])(\s+)([a-z])")
+
+    text = pattern.sub(
+        _capitalize_after,
         text
     )
 
@@ -545,18 +946,22 @@ def final_cleanup(text):
 
 def clean_text(text):
     """
-    Main transcript cleaning pipeline.
+    Main transcript cleaning pipeline (Phase-4b — Moderate policy).
 
-    Performs:
-        1. Unicode normalization
-        2. Timestamp removal
-        3. Whisper artifact removal
-        4. Line normalization
-        5. Filler removal
-        6. Repeated word removal
-        7. Repeated phrase removal
-        8. Space normalization
-        9. Punctuation cleanup
+    Pipeline:
+        1.  Unicode normalization
+        2.  Timestamp removal
+        3.  Whisper artifact removal
+        4.  Line normalization
+        5.  Filler removal (3 categories, position-aware)
+        6.  Orphan punctuation cleanup
+        7.  Repeated-word collapse (function vs content)
+            [ repeated-phrase removal DISABLED — too aggressive ]
+        8.  Space normalization
+        9.  Punctuation cleanup
+        10. Punctuation spacing
+        11. Sentence capitalization
+        12. Final cleanup
 
     Does NOT:
         - translate
@@ -581,25 +986,33 @@ def clean_text(text):
     # 4. Line breaks
     text = normalize_line_breaks(text)
 
-    # 5. Fillers
+    # 5. Fillers (three-category, position-aware)
     text = remove_filler_phrases(text)
 
-    # 6. Repeated words
+    # 6. Orphan punctuation (post-filler cleanup)
+    text = remove_orphan_punctuation(text)
+
+    # 7. Repeated words (function vs content rule)
     text = remove_repeated_words(text)
 
-    # 7. Repeated phrases
-    text = remove_repeated_phrases(text)
+    # 8. Repeated phrases — DISABLED in Phase-4b
+    #    (was: text = remove_repeated_phrases(text))
+    #    Removed intentional repetition used for emphasis
+    #    in educational transcripts.
 
-    # 8. Spaces
+    # 9. Spaces
     text = normalize_spaces(text)
 
-    # 9. Punctuation
+    # 10. Punctuation
     text = normalize_punctuation(text)
 
-    # 10. Punctuation spacing
+    # 11. Punctuation spacing
     text = fix_punctuation_spacing(text)
 
-    # 11. Final cleanup
+    # 12. Sentence capitalization
+    text = capitalize_sentences(text)
+
+    # 13. Final cleanup
     text = final_cleanup(text)
 
     return text

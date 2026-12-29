@@ -1666,7 +1666,7 @@ def submit_quiz(job_id):
         # STORE QUESTION REVIEW DATA
         # ----------------------------------------------------
 
-        question_results.append({
+            question_results.append({
             "question": question.get("question", ""),
 
             "options": options,
@@ -1678,9 +1678,10 @@ def submit_quiz(job_id):
             "correct_answer": correct_answer,
 
             "is_correct": is_correct,
-            "status": status
-        })
+            "status": status,
 
+            "explanation": question.get("explanation", "")
+        })
     # --------------------------------------------------------
     # SAVE RESULT TO SQLITE DATABASE
     # --------------------------------------------------------

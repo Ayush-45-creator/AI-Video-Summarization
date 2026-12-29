@@ -225,9 +225,21 @@ STOPWORDS = {
     "actually", "basically", "probably", "maybe",
     "perhaps", "here", "there", "now", "then",
 
-    # Conversation
+        # Conversation
     "okay", "ok", "well", "right", "yeah", "yes", "no",
     "hello", "hi", "hey",
+
+    # Phase-4b: contractions and weak number words — these
+    # leaked into quiz distractors when the rule-based
+    # fallback ran
+    "it's", "i'm", "you're", "we're", "they're",
+    "he's", "she's", "that's", "there's", "what's",
+    "don't", "doesn't", "didn't", "won't", "can't",
+    "couldn't", "shouldn't", "wouldn't",
+    "isn't", "aren't", "wasn't", "weren't",
+    "one", "two", "three", "four", "five",
+    "first", "second", "third",
+    "get", "got", "like", "just",
 
     # Generic nouns
     "thing", "things", "something", "anything",
@@ -660,11 +672,11 @@ def extract_words(text):
     Devanagari
     other Unicode alphabets
 
-    Phase-4b fix: Added Devanagari Unicode block (U+0900–U+097F)
-    to the character class. Python's \w does not include combining
-    marks (matras like ु ा ्), which caused Devanagari words to be
-    split at every matra. With the range added, words like
-    "सुपरवाइज्ड" now tokenize as a single word.
+        Phase-4b fix: Added Devanagari Unicode block (U+0900–U+097F)
+    to the character class. Python's word-character class (backslash-w)
+    does not include combining marks (matras like ु ा ्), which caused
+    Devanagari words to be split at every matra. With the range added,
+    words like "सुपरवाइज्ड" now tokenize as a single word.
     """
 
     if not text:
@@ -2743,18 +2755,21 @@ def _generate_with_gemini(text):
     """
     Try Gemini. Returns a dict with study materials, or None.
 
-    Tries GEMINI_MODEL first, then each entry in
-    GEMINI_MODEL_FALLBACKS if the model returns 404
-    (retired / not available to new users).
+    Model chain:
+      1. GEMINI_MODEL (default: gemini-3.5-flash-lite)
+      2. GEMINI_MODEL_FALLBACKS (default: gemini-flash-lite-latest)
 
-    Fails silently (returns None) on:
-      - missing API key
-      - missing SDK or Pydantic
-      - text too long
-      - network error / timeout
-      - rate limit (429) / auth error (401)
-      - invalid or unparseable response
+    Retry policy:
+      - On transient errors (503, 500, 502, 504, 429, timeout,
+        connection errors): sleep with backoff and retry the
+        same model up to MAX_RETRIES times.
+      - On 404 (model retired / not available to new users):
+        immediately move to the next model in the chain.
+      - On 400 / 401 (auth, bad request): stop — fall back
+        to rule-based immediately.
     """
+
+    import time
 
     # --------------------------------------------------------
     # GUARD 1 — API key configured
@@ -2799,78 +2814,139 @@ def _generate_with_gemini(text):
 
     prompt = _build_gemini_prompt(text)
 
+    # Retry policy for transient errors
+    MAX_RETRIES = 3
+    BACKOFF_BASE_SECONDS = 2  # 2s, 4s, 8s
+
+    # Transient markers we want to retry on
+    TRANSIENT_MARKERS = (
+        "503", "UNAVAILABLE",
+        "500", "INTERNAL",
+        "502", "BAD_GATEWAY",
+        "504", "DEADLINE",
+        "429", "RESOURCE_EXHAUSTED",
+        "timeout", "Timeout", "TIMEOUT",
+        "Connection", "connection",
+    )
+
+    # --------------------------------------------------------
+    # Try each model in the chain
+    # --------------------------------------------------------
+
     for model_name in models_to_try:
 
-        try:
-            print(
-                f"Gemini: sending transcript "
-                f"({len(text)} chars) to {model_name}..."
-            )
+        for attempt in range(1, MAX_RETRIES + 1):
 
-            client = genai.Client(api_key=GEMINI_API_KEY)
+            try:
+                print(
+                    f"Gemini: sending transcript "
+                    f"({len(text)} chars) to {model_name} "
+                    f"(attempt {attempt}/{MAX_RETRIES})..."
+                )
 
-            config = types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=_GeminiAIResult,
-                temperature=0.2,
-            )
+                client = genai.Client(api_key=GEMINI_API_KEY)
 
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-                config=config,
-            )
+                config = types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=_GeminiAIResult,
+                    temperature=0.2,
+                    max_output_tokens=8192,
+                )
 
-            # ------------------------------------------------
-            # Parse response — prefer `parsed`, fall back to text
-            # ------------------------------------------------
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=config,
+                )
 
-            parsed = getattr(response, "parsed", None)
+                # --------------------------------------------
+                # Parse response — prefer `parsed`, fall back to text
+                # --------------------------------------------
 
-            if parsed is not None:
-                if hasattr(parsed, "model_dump"):
-                    data = parsed.model_dump()
+                parsed = getattr(response, "parsed", None)
+
+                if parsed is not None:
+                    if hasattr(parsed, "model_dump"):
+                        data = parsed.model_dump()
+                    else:
+                        data = dict(parsed)
                 else:
-                    data = dict(parsed)
-            else:
-                raw_text = getattr(response, "text", None)
-                if not raw_text:
+                    raw_text = getattr(response, "text", None)
+                    if not raw_text:
+                        print(
+                            f"Gemini ({model_name}): empty response."
+                        )
+                        return None
+                    data = json.loads(raw_text)
+
+                # --------------------------------------------
+                # Validate + normalize
+                # --------------------------------------------
+
+                normalized = _validate_gemini_result(data)
+
+                if normalized is None:
                     print(
-                        f"Gemini ({model_name}): empty response."
+                        f"Gemini ({model_name}): "
+                        f"response validation failed."
                     )
                     return None
-                data = json.loads(raw_text)
 
-            # ------------------------------------------------
-            # Validate + normalize
-            # ------------------------------------------------
+                return normalized
 
-            normalized = _validate_gemini_result(data)
-
-            if normalized is None:
+            except Exception as error:
+                message = str(error)
                 print(
-                    f"Gemini ({model_name}): "
-                    f"response validation failed."
+                    f"Gemini error ({model_name}, "
+                    f"attempt {attempt}): {message}"
                 )
-                return None
 
-            return normalized
+                # --------------------------------------------
+                # 404 → model retired / not available to new
+                # users → move to the next model immediately.
+                # --------------------------------------------
 
-        except Exception as error:
-            message = str(error)
-            print(f"Gemini error ({model_name}): {message}")
+                if "404" in message or "NOT_FOUND" in message:
+                    break  # break inner retry loop → try next model
 
-            # 404 → model retired / not available to new
-            # users → try the next model in the chain.
-            if "404" in message or "NOT_FOUND" in message:
-                continue
+                # --------------------------------------------
+                # Auth / bad request errors → don't retry.
+                # --------------------------------------------
 
-            # Any other error (401, 429, timeout, ...) →
-            # stop trying, fall back to rule-based.
-            return None
+                if (
+                    "401" in message
+                    or "UNAUTHENTICATED" in message
+                    or "400" in message
+                    or "INVALID_ARGUMENT" in message
+                    or "API_KEY_INVALID" in message
+                ):
+                    return None
+
+                # --------------------------------------------
+                # Transient errors → retry with backoff.
+                # --------------------------------------------
+
+                is_transient = any(
+                    marker in message
+                    for marker in TRANSIENT_MARKERS
+                )
+
+                if is_transient and attempt < MAX_RETRIES:
+                    wait_seconds = (
+                        BACKOFF_BASE_SECONDS * (2 ** (attempt - 1))
+                    )
+                    print(
+                        f"Gemini: transient error — "
+                        f"retrying in {wait_seconds}s..."
+                    )
+                    time.sleep(wait_seconds)
+                    continue
+
+                # Retries exhausted for this model → try
+                # next model in the chain, if any.
+                break
 
     return None
-
 
 # ============================================================
 # RULE-BASED PIPELINE  (fallback path)

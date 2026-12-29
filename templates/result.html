@@ -2038,50 +2038,54 @@
     <div class="flex flex-wrap gap-3 mt-6">
 
 
-        <!-- WORD -->
+        {% if job_id %}
 
-        <a
-            href="{{ url_for('download_word') }}"
-            class="btn"
-        >
-
-            <i data-lucide="file-text" class="w-4 h-4"></i>
-
-            Download Word
-
-        </a>
-
-
-        <!-- PDF -->
-
-        <a
-            href="{{ url_for('download_pdf') }}"
-            class="btn"
-        >
-
-            <i data-lucide="file-down" class="w-4 h-4"></i>
-
-            Download PDF
-
-        </a>
-
-
-        <!-- TAKE QUIZ -->
-
-        {% if quiz and quiz|length > 0 %}
+            <!-- WORD -->
 
             <a
-                href="{{ url_for('quiz_page') }}"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="{{ url_for('download_word', job_id=job_id) }}"
                 class="btn"
             >
 
-                <i data-lucide="brain" class="w-4 h-4"></i>
+                <i data-lucide="file-text" class="w-4 h-4"></i>
 
-                Take Quiz
+                Download Word
 
             </a>
+
+
+            <!-- PDF -->
+
+            <a
+                href="{{ url_for('download_pdf', job_id=job_id) }}"
+                class="btn"
+            >
+
+                <i data-lucide="file-down" class="w-4 h-4"></i>
+
+                Download PDF
+
+            </a>
+
+
+            <!-- TAKE QUIZ -->
+
+            {% if quiz and quiz|length > 0 %}
+
+                <a
+                    href="{{ url_for('quiz_page', job_id=job_id) }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn"
+                >
+
+                    <i data-lucide="brain" class="w-4 h-4"></i>
+
+                    Take Quiz
+
+                </a>
+
+            {% endif %}
 
         {% endif %}
 

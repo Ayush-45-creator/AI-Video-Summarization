@@ -1189,7 +1189,7 @@
         <!-- RETAKE QUIZ -->
 
         <a
-            href="{{ url_for('quiz_page') }}"
+            href="{{ url_for('quiz_page', job_id=job_id) }}"
             class="btn"
         >
 
@@ -1206,7 +1206,7 @@
         <!-- BACK TO RESULTS -->
 
         <a
-            href="{{ url_for('result') }}"
+            href="{{ url_for('result_page', job_id=job_id) }}"
             class="outline-btn"
         >
 
@@ -1259,7 +1259,13 @@
     lucide.createIcons();
 
 </script>
+<script>
+    // Clear only the submitted video's saved quiz answers.
+    const submittedQuizStorageKey =
+        "ai_video_quiz_answers_{{ job_id }}_{{ total }}";
 
+    localStorage.removeItem(submittedQuizStorageKey);
+</script>
 
 </body>
 

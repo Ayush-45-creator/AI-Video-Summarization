@@ -133,16 +133,23 @@ os.makedirs(
 
 
 # ============================================================
-# GLOBAL AI RESULT
+# NOTE (PHASE 4 - MULTI-USER ISOLATION)
 # ============================================================
-
-latest_transcript = ""
-
-latest_cleaned_text = ""
-
-latest_ai_result = {}
-
-latest_source = ""
+# Global latest_* variables were REMOVED to support
+# multi-user and multi-video isolation.
+#
+# Each video's result is now stored inside its own job:
+#
+#   processing_jobs[job_id]["result"] = {
+#       "source":        str,
+#       "transcript":    str,
+#       "cleaned_text":  str,
+#       "ai_result":     dict
+#   }
+#
+# All routes that need transcript / AI data MUST use
+# get_job(job_id) and read from job["result"].
+# ============================================================
 
 
 # ============================================================
@@ -273,7 +280,9 @@ def create_processing_job():
 
             "result_url": None,
 
-            "error": None
+            "error": None,
+
+            "result": None
         }
 
 
@@ -350,6 +359,53 @@ def get_job(job_id):
 
 
 # ============================================================
+# STORE JOB RESULT (job-scoped, replaces global latest_*)
+# ============================================================
+
+def set_job_result(
+    job_id,
+    source=None,
+    transcript=None,
+    cleaned_text=None,
+    ai_result=None
+):
+
+    with processing_jobs_lock:
+
+        job = processing_jobs.get(job_id)
+
+        if not job:
+
+            return
+
+
+        if job.get("result") is None:
+
+            job["result"] = {
+                "source": "",
+                "transcript": "",
+                "cleaned_text": "",
+                "ai_result": {}
+            }
+
+
+        result = job["result"]
+
+
+        if source is not None:
+            result["source"] = source
+
+        if transcript is not None:
+            result["transcript"] = transcript
+
+        if cleaned_text is not None:
+            result["cleaned_text"] = cleaned_text
+
+        if ai_result is not None:
+            result["ai_result"] = ai_result
+
+
+# ============================================================
 # HOME PAGE
 # ============================================================
 
@@ -366,6 +422,7 @@ def home():
 # ============================================================
 
 def render_result_page(
+    job_id,
     source,
     transcript,
     cleaned,
@@ -375,6 +432,8 @@ def render_result_page(
     return render_template(
 
         "result.html",
+
+        job_id=job_id,
 
         source=source,
 
@@ -433,12 +492,6 @@ def process_transcript_background(
     transcript,
     source
 ):
-
-    global latest_transcript
-    global latest_cleaned_text
-    global latest_ai_result
-    global latest_source
-
 
     try:
 
@@ -632,16 +685,16 @@ def process_transcript_background(
 
 
         # ====================================================
-        # STORE LATEST RESULT
+        # STORE RESULT INSIDE THIS JOB (multi-user safe)
         # ====================================================
 
-        latest_transcript = transcript
-
-        latest_cleaned_text = cleaned
-
-        latest_ai_result = ai_result
-
-        latest_source = source
+        set_job_result(
+            job_id,
+            source=source,
+            transcript=transcript,
+            cleaned_text=cleaned,
+            ai_result=ai_result
+        )
 
 
         # ====================================================
@@ -711,6 +764,8 @@ def process_video():
         return render_template(
             "result.html",
 
+            job_id=None,
+
             source="Local Video",
 
             transcript=(
@@ -739,6 +794,8 @@ def process_video():
 
         return render_template(
             "result.html",
+
+            job_id=None,
 
             source="Local Video",
 
@@ -852,6 +909,8 @@ def process_video():
 
         return render_template(
             "result.html",
+
+            job_id=None,
 
             source="Local Video",
 
@@ -1005,6 +1064,8 @@ def process_youtube():
         return render_template(
             "result.html",
 
+            job_id=None,
+
             source="YouTube",
 
             transcript=(
@@ -1087,6 +1148,8 @@ def process_youtube():
 
         return render_template(
             "result.html",
+
+            job_id=None,
 
             source="YouTube",
 
@@ -1376,66 +1439,83 @@ def result_page(job_id):
 
 
     # ========================================================
-    # GLOBAL RESULT
+    # JOB-SCOPED RESULT (no more globals)
     # ========================================================
 
+    result = job.get("result") or {}
+
     return render_result_page(
 
-        latest_source,
+        job_id,
 
-        latest_transcript,
+        result.get("source", ""),
 
-        latest_cleaned_text,
+        result.get("transcript", ""),
 
-        latest_ai_result
+        result.get("cleaned_text", ""),
+
+        result.get("ai_result", {}) or {}
     )
 
 
 # ============================================================
-# QUIZ RESULT BACK/RESULT ALIAS
+# LEGACY /result ALIAS
 # ============================================================
-# Compatibility endpoint for quiz_result.html versions that use
-# url_for("result"). The main study-result endpoint remains
-# result_page(job_id).
+# Global latest_* state is gone, so the bare /result endpoint
+# can no longer render anything on its own. It only redirects
+# when a job_id query parameter is supplied.
+# ============================================================
+
 @app.route("/result")
 def result():
-    if not latest_ai_result:
-        return redirect(url_for("home"))
 
-    return render_result_page(
-        latest_source,
-        latest_transcript,
-        latest_cleaned_text,
-        latest_ai_result
-    )
+    job_id = request.args.get("job_id", "").strip()
+
+    if job_id:
+
+        return redirect(
+            url_for(
+                "result_page",
+                job_id=job_id
+            )
+        )
+
+    return redirect(url_for("home"))
 
 
 # ============================================================
-# QUIZ PAGE
+# QUIZ PAGE (job-scoped)
 # ============================================================
 
 @app.route(
-    "/quiz"
+    "/quiz/<job_id>"
 )
-def quiz_page():
+def quiz_page(job_id):
 
-    global latest_ai_result
+    job = get_job(
+        job_id
+    )
 
 
-    if not latest_ai_result:
+    if (not job) or job.get("status") != "complete":
 
         return redirect(
             url_for("home")
         )
 
 
-    quiz_data = latest_ai_result.get(
+    result = job.get("result") or {}
+
+    ai_result = result.get("ai_result", {}) or {}
+
+
+    quiz_data = ai_result.get(
         "quiz",
         []
     )
 
 
-    quiz_available = latest_ai_result.get(
+    quiz_available = ai_result.get(
         "quiz_available",
         bool(quiz_data)
     )
@@ -1452,385 +1532,261 @@ def quiz_page():
     ):
 
         return redirect(
-            url_for("home")
+            url_for(
+                "result_page",
+                job_id=job_id
+            )
         )
 
 
     return render_template(
         "quiz.html",
-        quiz=quiz_data
+        quiz=quiz_data,
+        job_id=job_id
     )
 
 
 # ============================================================
-# SUBMIT QUIZ
+# SUBMIT QUIZ (job-scoped)
 # ============================================================
 
 @app.route(
-    "/submit_quiz",
+    "/submit_quiz/<job_id>",
     methods=["POST"]
 )
-def submit_quiz():
+def submit_quiz(job_id):
 
-    global latest_ai_result
+    # --------------------------------------------------------
+    # LOAD JOB & QUIZ (job-scoped, no globals)
+    # --------------------------------------------------------
 
+    job = get_job(job_id)
 
-    if not latest_ai_result:
+    if (not job) or job.get("status") != "complete":
+        return redirect(url_for("home"))
 
-        return redirect(
-            url_for("home")
-        )
+    result = job.get("result") or {}
 
+    ai_result = result.get("ai_result", {}) or {}
 
-    quiz_data = latest_ai_result.get(
-        "quiz",
-        []
-    )
+    quiz_data = ai_result.get("quiz", [])
 
+    if not isinstance(quiz_data, list) or not quiz_data:
+        return "No quiz is available for this video.", 400
 
-    if not quiz_data:
-
-        return (
-            "No quiz is available for this video."
-        )
-
-
-    # ========================================================
+    # --------------------------------------------------------
     # STUDENT INFORMATION
-    # ========================================================
+    # --------------------------------------------------------
 
-    name = request.form.get(
-        "name",
-        ""
-    ).strip()
+    name = request.form.get("name", "").strip()
+    branch = request.form.get("branch", "").strip()
+    roll_no = request.form.get("roll_no", "").strip()
+    year_sem = request.form.get("year_sem", "").strip()
 
+    if not all([name, branch, roll_no, year_sem]):
+        return "Please fill in all student information fields.", 400
 
-    branch = request.form.get(
-        "branch",
-        ""
-    ).strip()
-
-
-    roll_no = request.form.get(
-        "roll_no",
-        ""
-    ).strip()
-
-
-    year_sem = request.form.get(
-        "year_sem",
-        ""
-    ).strip()
-
-
-    # ========================================================
-    # VALIDATION
-    # ========================================================
-
-    if not name:
-
-        return (
-            "Please enter your name."
-        )
-
-
-    if not branch:
-
-        return (
-            "Please enter your branch."
-        )
-
-
-    if not roll_no:
-
-        return (
-            "Please enter your roll number."
-        )
-
-
-    if not year_sem:
-
-        return (
-            "Please enter your year/semester."
-        )
-
-
-    # ========================================================
-    # CALCULATE MARKS
-    # ========================================================
+    # --------------------------------------------------------
+    # CALCULATE QUIZ RESULT
+    # --------------------------------------------------------
 
     marks = 0
-
-    total_questions = len(
-        quiz_data
-    )
-
+    total_questions = len(quiz_data)
     question_results = []
 
+    for index, question in enumerate(quiz_data):
 
-    for index, question in enumerate(
-        quiz_data
-    ):
+        if not isinstance(question, dict):
+            continue
 
         selected_answer = request.form.get(
-            f"question_{index}"
-        )
+            f"question_{index}", ""
+        ).strip()
 
+        options = question.get("options", [])
 
-        # ====================================================
-        # CORRECT ANSWER
-        # ====================================================
+        if not isinstance(options, list):
+            options = []
 
+        # Get the correct answer
         correct_answer = question.get(
-
             "answer",
-
-            question.get(
-                "correct_answer",
-                ""
-            )
+            question.get("correct_answer", "")
         )
 
+        correct_answer = str(correct_answer).strip()
 
-        options = question.get(
-            "options",
-            []
+        # Support answers represented as A, B, C or D
+        answer_letter = correct_answer.upper()
+
+        if answer_letter in ["A", "B", "C", "D"]:
+            option_index = ord(answer_letter) - ord("A")
+
+            if option_index < len(options):
+                correct_answer = str(
+                    options[option_index]
+                ).strip()
+
+        # ----------------------------------------------------
+        # VALIDATE SELECTED OPTION
+        # ----------------------------------------------------
+
+        valid_selected = ""
+
+        if selected_answer:
+            for option in options:
+                option_text = str(option).strip()
+
+                if selected_answer.casefold() == option_text.casefold():
+                    valid_selected = option_text
+                    break
+
+        # ----------------------------------------------------
+        # CHECK ANSWER
+        # ----------------------------------------------------
+
+        is_correct = (
+            bool(valid_selected)
+            and bool(correct_answer)
+            and valid_selected.casefold() == correct_answer.casefold()
         )
 
+        if is_correct:
+            marks += 1
 
-        # ====================================================
-        # A/B/C/D ANSWER
-        # ====================================================
+        # Separate unanswered, correct and incorrect answers
+        if not valid_selected:
+            status = "not_answered"
+        elif is_correct:
+            status = "correct"
+        else:
+            status = "incorrect"
 
-        if isinstance(
-            correct_answer,
-            str
-        ):
-
-            answer_clean = (
-                correct_answer
-                .strip()
-                .upper()
-            )
-
-
-            if answer_clean in [
-                "A",
-                "B",
-                "C",
-                "D"
-            ]:
-
-                option_index = (
-                    ord(answer_clean)
-                    -
-                    ord("A")
-                )
-
-
-                if (
-                    option_index >= 0
-                    and
-                    option_index < len(options)
-                ):
-
-                    correct_answer = (
-                        options[
-                            option_index
-                        ]
-                    )
-
-
-        # ====================================================
-        # COMPARE
-        # ====================================================
-
-        is_correct = False
-
-
-        if selected_answer is not None:
-
-            if (
-                str(
-                    selected_answer
-                ).strip().lower()
-
-                ==
-
-                str(
-                    correct_answer
-                ).strip().lower()
-            ):
-
-                is_correct = True
-
-                marks += 1
-
+        # ----------------------------------------------------
+        # STORE QUESTION REVIEW DATA
+        # ----------------------------------------------------
 
         question_results.append({
+            "question": question.get("question", ""),
 
-            "question": question.get(
-                "question",
-                ""
-            ),
+            "options": options,
 
-            "selected_answer":
-                selected_answer,
+            "user_answer": valid_selected,
+            "selected_answer": valid_selected,
 
-            "correct_answer":
-                correct_answer,
+            "answer": correct_answer,
+            "correct_answer": correct_answer,
 
-            "is_correct":
-                is_correct
+            "is_correct": is_correct,
+            "status": status
         })
 
-
-    # ========================================================
-    # SAVE RESULT
-    # ========================================================
+    # --------------------------------------------------------
+    # SAVE RESULT TO SQLITE DATABASE
+    # --------------------------------------------------------
 
     submitted_at = datetime.now().strftime(
         "%Y-%m-%d %H:%M:%S"
     )
 
+    try:
+        with sqlite3.connect(DATABASE) as connection:
 
-    connection = sqlite3.connect(
-        DATABASE
-    )
+            cursor = connection.cursor()
 
+            cursor.execute("""
+                INSERT INTO quiz_results (
+                    name,
+                    branch,
+                    roll_no,
+                    year_sem,
+                    marks,
+                    total_questions,
+                    submitted_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (
+                name,
+                branch,
+                roll_no,
+                year_sem,
+                marks,
+                total_questions,
+                submitted_at
+            ))
 
-    cursor = connection.cursor()
+    except sqlite3.Error as error:
+        print("Database error:", error)
+        return "Unable to save quiz result. Please try again.", 500
 
+    # --------------------------------------------------------
+    # DISPLAY RESULT
+    # --------------------------------------------------------
 
-    cursor.execute("""
-        INSERT INTO quiz_results (
-
-            name,
-
-            branch,
-
-            roll_no,
-
-            year_sem,
-
-            marks,
-
-            total_questions,
-
-            submitted_at
-        )
-
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (
-
-        name,
-
-        branch,
-
-        roll_no,
-
-        year_sem,
-
-        marks,
-
-        total_questions,
-
-        submitted_at
-    ))
-
-
-    connection.commit()
-
-    connection.close()
-
-
-    print()
-    print("=" * 60)
+    print("=" * 50)
     print("QUIZ RESULT SAVED")
-    print("=" * 60)
-
-    print(
-        "Name:",
-        name
-    )
-
-    print(
-        "Branch:",
-        branch
-    )
-
-    print(
-        "Roll No:",
-        roll_no
-    )
-
-    print(
-        "Year/Sem:",
-        year_sem
-    )
-
-    print(
-        "Marks:",
-        marks
-    )
-
-    print(
-        "Total:",
-        total_questions
-    )
-
-    print("=" * 60)
-
-
-    # ========================================================
-    # RESULT
-    # ========================================================
+    print("Name:", name)
+    print("Branch:", branch)
+    print("Roll Number:", roll_no)
+    print("Year/Semester:", year_sem)
+    print("Marks:", marks)
+    print("Total Questions:", total_questions)
+    print("=" * 50)
 
     return render_template(
         "quiz_result.html",
+
+        # Job context (needed by quiz_result.html links)
+        job_id=job_id,
+
+        # Student details
         name=name,
         branch=branch,
         roll_no=roll_no,
         year_sem=year_sem,
+
+        # Score details
         marks=marks,
         total_questions=total_questions,
-        total=total_questions,
         score=marks,
-        question_results=question_results,
-        result_url=url_for("result")
+        total=total_questions,
+
+        # Answer review
+        questions=question_results,
+        question_results=question_results
     )
 
 
 # ============================================================
-# DOWNLOAD WORD
+# DOWNLOAD WORD (job-scoped)
 #
 # Supports BOTH:
-# GET  -> result.html button
-# POST -> old form-based download
+# GET  -> result.html button (now via /download_word/<job_id>)
+# POST -> legacy form-based download (still accepted)
 # ============================================================
 
 @app.route(
-    "/download_word",
+    "/download_word/<job_id>",
     methods=["GET", "POST"]
 )
-def download_word():
+def download_word(job_id):
 
     # ========================================================
-    # GET
+    # LOAD JOB RESULT (job-scoped)
     # ========================================================
 
-    transcript = ""
+    job = get_job(job_id)
 
-    if request.method == "POST":
+    if (not job) or job.get("status") != "complete":
+        return "No transcript available."
 
-        transcript = request.form.get(
-            "transcript",
-            ""
-        )
+    result = job.get("result") or {}
 
-    else:
+    transcript = result.get("transcript", "")
 
-        transcript = latest_transcript
+    cleaned_text = result.get("cleaned_text", "")
+
+    ai_result = result.get("ai_result", {}) or {}
 
 
     if not transcript:
@@ -1884,7 +1840,7 @@ def download_word():
         # CLEANED TEXT
         # ====================================================
 
-        if latest_cleaned_text:
+        if cleaned_text:
 
             document.add_heading(
                 "Cleaned Text",
@@ -1892,7 +1848,7 @@ def download_word():
             )
 
             document.add_paragraph(
-                latest_cleaned_text
+                cleaned_text
             )
 
 
@@ -1900,7 +1856,7 @@ def download_word():
         # SUMMARY
         # ====================================================
 
-        summary = latest_ai_result.get(
+        summary = ai_result.get(
             "summary",
             ""
         )
@@ -1922,7 +1878,7 @@ def download_word():
         # KEY POINTS
         # ====================================================
 
-        key_points = latest_ai_result.get(
+        key_points = ai_result.get(
             "key_points",
             []
         )
@@ -1948,7 +1904,7 @@ def download_word():
         # TOPICS
         # ====================================================
 
-        topics = latest_ai_result.get(
+        topics = ai_result.get(
             "topics",
             []
         )
@@ -1974,7 +1930,7 @@ def download_word():
         # STUDY NOTES
         # ====================================================
 
-        study_notes = latest_ai_result.get(
+        study_notes = ai_result.get(
             "study_notes",
             {}
         )
@@ -2164,7 +2120,7 @@ def download_word():
         # QUIZ
         # ====================================================
 
-        quiz = latest_ai_result.get(
+        quiz = ai_result.get(
             "quiz",
             []
         )
@@ -2250,30 +2206,33 @@ def download_word():
 
 
 # ============================================================
-# DOWNLOAD PDF
+# DOWNLOAD PDF (job-scoped)
 #
 # Supports GET and POST
 # ============================================================
 
 @app.route(
-    "/download_pdf",
+    "/download_pdf/<job_id>",
     methods=["GET", "POST"]
 )
-def download_pdf():
+def download_pdf(job_id):
 
-    transcript = ""
+    # ========================================================
+    # LOAD JOB RESULT (job-scoped)
+    # ========================================================
 
+    job = get_job(job_id)
 
-    if request.method == "POST":
+    if (not job) or job.get("status") != "complete":
+        return "No transcript available."
 
-        transcript = request.form.get(
-            "transcript",
-            ""
-        )
+    result = job.get("result") or {}
 
-    else:
+    transcript = result.get("transcript", "")
 
-        transcript = latest_transcript
+    cleaned_text = result.get("cleaned_text", "")
+
+    ai_result = result.get("ai_result", {}) or {}
 
 
     if not transcript:
@@ -2379,7 +2338,7 @@ def download_pdf():
         # CLEANED TEXT
         # ====================================================
 
-        if latest_cleaned_text:
+        if cleaned_text:
 
             story.append(
                 Spacer(
@@ -2398,7 +2357,7 @@ def download_pdf():
 
 
             safe_cleaned = escape(
-                latest_cleaned_text
+                cleaned_text
             ).replace(
                 "\n",
                 "<br/>"
@@ -2417,7 +2376,7 @@ def download_pdf():
         # SUMMARY
         # ====================================================
 
-        summary = latest_ai_result.get(
+        summary = ai_result.get(
             "summary",
             ""
         )
@@ -2458,7 +2417,7 @@ def download_pdf():
         # KEY POINTS
         # ====================================================
 
-        key_points = latest_ai_result.get(
+        key_points = ai_result.get(
             "key_points",
             []
         )
@@ -2500,7 +2459,7 @@ def download_pdf():
         # TOPICS
         # ====================================================
 
-        topics = latest_ai_result.get(
+        topics = ai_result.get(
             "topics",
             []
         )
@@ -2542,7 +2501,7 @@ def download_pdf():
         # STUDY NOTES
         # ====================================================
 
-        study_notes = latest_ai_result.get(
+        study_notes = ai_result.get(
             "study_notes",
             {}
         )
@@ -2685,7 +2644,7 @@ def download_pdf():
         # QUIZ
         # ====================================================
 
-        quiz = latest_ai_result.get(
+        quiz = ai_result.get(
             "quiz",
             []
         )
@@ -2787,7 +2746,7 @@ def download_pdf():
         # STATISTICS
         # ====================================================
 
-        statistics = latest_ai_result.get(
+        statistics = ai_result.get(
             "statistics",
             {}
         )
@@ -3103,7 +3062,7 @@ def admin_logout():
 
 
 # ============================================================
-# OPTIONAL JOB CLEANUP
+# OPTIONAL JOB CLEANUP / DEBUG
 # ============================================================
 
 @app.route(

@@ -1028,7 +1028,7 @@
             <form
                 id="quiz-form"
                 method="POST"
-                action="{{ url_for('submit_quiz') }}"
+                action="{{ url_for('submit_quiz', job_id=job_id) }}"
             >
 
 
@@ -1465,7 +1465,7 @@
     ========================================================== */
 
     const quizStorageKey =
-        "ai_video_quiz_answers_{{ quiz|length if quiz else 0 }}";
+        "ai_video_quiz_answers_{{ job_id }}_{{ quiz|length if quiz else 0 }}";
 
 
     /* =========================================================

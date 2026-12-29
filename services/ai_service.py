@@ -652,18 +652,29 @@ def normalize_text(text):
 def extract_words(text):
     """
     Unicode-aware extraction.
-    Supports English, Hindi, Marathi, Devanagari, other scripts.
+
+    Supports:
+    English
+    Hindi
+    Marathi
+    Devanagari
+    other Unicode alphabets
+
+    Phase-4b fix: Added Devanagari Unicode block (U+0900–U+097F)
+    to the character class. Python's \w does not include combining
+    marks (matras like ु ा ्), which caused Devanagari words to be
+    split at every matra. With the range added, words like
+    "सुपरवाइज्ड" now tokenize as a single word.
     """
 
     if not text:
         return []
 
     return re.findall(
-        r"[^\W\d_][\w'-]*",
+        r"[^\W\d_][\w'\u0900-\u097F\-]*",
         text.lower(),
         flags=re.UNICODE
     )
-
 
 # ============================================================
 # SENTENCE SPLITTING

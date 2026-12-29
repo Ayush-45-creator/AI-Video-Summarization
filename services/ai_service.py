@@ -1,24 +1,180 @@
+import os
+import json
 import re
 from collections import Counter
 
 
 # ============================================================
-# AI SERVICE
-# AI Video Study Assistant - Phase 2
-#
-# IMPORTANT DESIGN PRINCIPLE
-# ------------------------------------------------------------
-# This module is transcript-grounded.
-#
-# It does NOT invent:
-# - topics
-# - definitions
-# - examples
-# - classifications
-# - quiz facts
-#
-# Everything displayed by Phase 2 must come from the transcript.
+# .ENV LOADING (safe — no external dependency required)
 # ============================================================
+# services/ai_service.py → project root is two levels up.
+# ============================================================
+
+def _project_root():
+    return os.path.dirname(
+        os.path.dirname(
+            os.path.abspath(__file__)
+        )
+    )
+
+
+def _load_env_file():
+    """
+    Minimal .env reader — zero external dependencies.
+    Reads KEY=VALUE lines into os.environ. Never raises.
+    """
+    env_path = os.path.join(
+        _project_root(), ".env"
+    )
+
+    if not os.path.exists(env_path):
+        return
+
+    try:
+        with open(env_path, "r", encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+
+                if not line or line.startswith("#"):
+                    continue
+
+                if "=" not in line:
+                    continue
+
+                key, _, value = line.partition("=")
+                key = key.strip()
+                value = value.strip()
+
+                if (
+                    len(value) >= 2
+                    and value[0] in ('"', "'")
+                    and value[-1] == value[0]
+                ):
+                    value = value[1:-1]
+
+                if key and key not in os.environ:
+                    os.environ[key] = value
+    except Exception:
+        pass
+
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv(
+        os.path.join(_project_root(), ".env")
+    )
+except ImportError:
+    _load_env_file()
+
+
+# ============================================================
+# GEMINI CONFIGURATION  (Phase-4b)
+# ============================================================
+# Primary path: Gemini 3.5 Flash-Lite (free tier ~500 RPD)
+# Fallback:     rule-based extractive pipeline (unchanged +
+#               improvements in this module)
+# ============================================================
+
+GEMINI_API_KEY = os.environ.get(
+    "GEMINI_API_KEY", ""
+).strip()
+
+# Primary model. Override via .env with GEMINI_MODEL=...
+# if Google retires this model in the future.
+GEMINI_MODEL = os.environ.get(
+    "GEMINI_MODEL", "gemini-3.5-flash-lite"
+).strip()
+
+# Fallback chain — tried in order if the primary returns
+# 404 (model retired / not available to new users).
+# "gemini-flash-lite-latest" is Google's moving alias that
+# always points at the current Flash-Lite model.
+GEMINI_MODEL_FALLBACKS = [
+    "gemini-flash-lite-latest",
+]
+
+GEMINI_TIMEOUT_SECONDS = 60
+
+GEMINI_MAX_INPUT_CHARS = 200_000
+
+
+# ============================================================
+# GEMINI SDK IMPORT (safe — no crash if missing)
+# ============================================================
+
+try:
+    from google import genai
+    from google.genai import types
+    GEMINI_SDK_AVAILABLE = True
+except ImportError:
+    genai = None
+    types = None
+    GEMINI_SDK_AVAILABLE = False
+
+
+try:
+    from pydantic import BaseModel
+    PYDANTIC_AVAILABLE = True
+except ImportError:
+    BaseModel = None
+    PYDANTIC_AVAILABLE = False
+
+
+# ============================================================
+# STARTUP STATUS
+# ============================================================
+
+if GEMINI_API_KEY and GEMINI_SDK_AVAILABLE and PYDANTIC_AVAILABLE:
+    print(f"Gemini AI enabled (model: {GEMINI_MODEL}).")
+else:
+    if not GEMINI_SDK_AVAILABLE:
+        print(
+            "Gemini SDK not installed. "
+            "Install with: pip install google-genai"
+        )
+    if not PYDANTIC_AVAILABLE:
+        print(
+            "Pydantic not installed — "
+            "Gemini structured output unavailable."
+        )
+    if not GEMINI_API_KEY:
+        print(
+            "GEMINI_API_KEY not configured. "
+            "Rule-based pipeline will be used."
+        )
+    print("AI service running in RULE-BASED-ONLY mode.")
+
+
+# ============================================================
+# PYDANTIC MODELS FOR STRUCTURED OUTPUT
+# ============================================================
+# Only defined when both SDK + Pydantic are available.
+# ============================================================
+
+if GEMINI_SDK_AVAILABLE and PYDANTIC_AVAILABLE:
+
+    class _GeminiQuizQuestion(BaseModel):
+        question: str
+        options: list[str]
+        answer: str
+        explanation: str
+
+    class _GeminiStudyNotes(BaseModel):
+        overview: str
+        definitions: list[str]
+        concepts: list[str]
+        types: list[str]
+        examples: list[str]
+        important_points: list[str]
+        important_terms: list[str]
+        quick_revision: list[str]
+
+    class _GeminiAIResult(BaseModel):
+        summary: str
+        key_points: list[str]
+        topics: list[str]
+        study_notes: _GeminiStudyNotes
+        quiz: list[_GeminiQuizQuestion]
 
 
 # ============================================================
@@ -305,7 +461,7 @@ KNOWN_TERM_PHRASES = [
 
 
 # ============================================================
-# EDUCATIONAL PATTERNS
+# EDUCATIONAL PATTERNS — ENGLISH
 # ============================================================
 
 DEFINITION_PATTERNS = [
@@ -326,6 +482,30 @@ DEFINITION_PATTERNS = [
     "is an approach to",
     "is the ability to"
 ]
+
+
+# ============================================================
+# EDUCATIONAL PATTERNS — HINDI / MARATHI  (Phase-4b)
+# ============================================================
+
+DEFINITION_PATTERNS_DEVANAGARI = [
+    "का मतलब",
+    "की परिभाषा",
+    "म्हणजे",
+    "यानी",
+    "मतलब",
+    "असे म्हणतात",
+    "कहा जाता है",
+    "कहते हैं",
+    "जाना जाता है",
+    "समझा जाता है",
+    "के रूप में जाना जाता है",
+]
+
+
+DEFINITION_PATTERNS = (
+    DEFINITION_PATTERNS + DEFINITION_PATTERNS_DEVANAGARI
+)
 
 
 CONCEPT_PATTERNS = [
@@ -409,8 +589,6 @@ CONVERSATIONAL_PATTERNS = [
 def normalize_text(text):
     """
     Clean Whisper output without changing the actual meaning.
-
-    Important:
     Devanagari and other Unicode scripts are preserved.
     """
 
@@ -474,13 +652,7 @@ def normalize_text(text):
 def extract_words(text):
     """
     Unicode-aware extraction.
-
-    Supports:
-    English
-    Hindi
-    Marathi
-    Devanagari
-    other Unicode alphabets
+    Supports English, Hindi, Marathi, Devanagari, other scripts.
     """
 
     if not text:
@@ -503,7 +675,6 @@ def split_sentences(text):
     if not text:
         return []
 
-    # Handle normal punctuation and Devanagari punctuation.
     raw_sentences = re.split(
         r"(?<=[.!?।॥؟])\s+",
         text
@@ -520,7 +691,6 @@ def split_sentences(text):
 
         words = extract_words(sentence)
 
-        # Keep useful sentences.
         if len(words) < 3:
             continue
 
@@ -624,11 +794,9 @@ def is_valid_term(word):
 
     word = word.lower()
 
-    # Remove obvious conversational verbs.
     if word in COMMON_VERBS:
         return False
 
-    # Normal "-ing" verbs are usually not terminology.
     if word.endswith("ing"):
 
         allowed = {
@@ -662,7 +830,6 @@ def is_conversational_sentence(sentence):
 
     lower = sentence.lower().strip()
 
-    # Questions are normally not study facts.
     if "?" in sentence:
         return True
 
@@ -725,10 +892,6 @@ def extract_phrase_candidates(text):
 
     candidates = []
 
-    # --------------------------------------------------------
-    # Known technical phrases
-    # --------------------------------------------------------
-
     for phrase in KNOWN_TERM_PHRASES:
 
         count = phrase_occurrences(
@@ -745,10 +908,6 @@ def extract_phrase_candidates(text):
                     100
                 )
             )
-
-    # --------------------------------------------------------
-    # Repeated two-word phrases
-    # --------------------------------------------------------
 
     sentences = split_sentences(text)
 
@@ -781,7 +940,6 @@ def extract_phrase_candidates(text):
 
     for phrase, count in pair_counts.items():
 
-        # Only repeated phrases are considered.
         if count < 2:
             continue
 
@@ -792,10 +950,6 @@ def extract_phrase_candidates(text):
                 20
             )
         )
-
-    # --------------------------------------------------------
-    # Three-word repeated phrases
-    # --------------------------------------------------------
 
     triple_counts = Counter()
 
@@ -831,10 +985,6 @@ def extract_phrase_candidates(text):
                 35
             )
         )
-
-    # --------------------------------------------------------
-    # Deduplicate
-    # --------------------------------------------------------
 
     best = {}
 
@@ -880,7 +1030,6 @@ def format_term(term):
     if not term:
         return ""
 
-    # Preserve abbreviations.
     abbreviations = {
         "ai": "AI",
         "ml": "ML",
@@ -900,8 +1049,6 @@ def format_term(term):
             term.lower()
         ]
 
-    # For Unicode text, title() is acceptable
-    # but do not force English casing rules.
     if any(
         ord(char) > 127
         for char in term
@@ -928,10 +1075,6 @@ def generate_important_terms(
     result = []
     used = set()
 
-    # --------------------------------------------------------
-    # 1. Meaningful phrases
-    # --------------------------------------------------------
-
     phrases = extract_phrase_candidates(
         text
     )
@@ -946,8 +1089,6 @@ def generate_important_terms(
         if key in used:
             continue
 
-        # Safety check:
-        # phrase MUST occur in transcript.
         if phrase_occurrences(
             text,
             phrase
@@ -961,15 +1102,10 @@ def generate_important_terms(
         result.append(display)
         used.add(key)
 
-    # --------------------------------------------------------
-    # 2. Individual terms
-    # --------------------------------------------------------
-
     frequencies = word_frequency(
         text
     )
 
-    # Context score.
     term_scores = Counter()
 
     sentences = split_sentences(
@@ -996,9 +1132,6 @@ def generate_important_terms(
                 word
             ]
 
-            # A term appearing in an
-            # explanatory sentence gets
-            # more weight.
             score = min(
                 frequency,
                 5
@@ -1039,8 +1172,6 @@ def generate_important_terms(
         if key in used:
             continue
 
-        # Do not duplicate words already represented
-        # by a multi-word phrase.
         already_in_phrase = False
 
         for phrase in used:
@@ -1085,7 +1216,6 @@ def sentence_quality(sentence):
 
     count = len(words)
 
-    # Educational sentence length.
     if 8 <= count <= 40:
         score += 2
 
@@ -1094,31 +1224,26 @@ def sentence_quality(sentence):
 
     lower = sentence.lower()
 
-    # Definitions.
     for pattern in DEFINITION_PATTERNS:
 
         if pattern in lower:
             score += 3
 
-    # Concepts.
     for pattern in CONCEPT_PATTERNS:
 
         if pattern in lower:
             score += 2
 
-    # Classifications.
     for pattern in TYPE_PATTERNS:
 
         if pattern in lower:
             score += 2
 
-    # Examples.
     for pattern in EXAMPLE_PATTERNS:
 
         if pattern in lower:
             score += 2
 
-    # Penalize conversation.
     if is_conversational_sentence(
         sentence
     ):
@@ -1162,22 +1287,17 @@ def score_sentences(
             sentence
         )
 
-        # Individual term relevance.
         for word in words:
 
             if word in term_set:
                 score += 1
 
-        # Slight preference to early explanatory
-        # sentences.
         if index < 3:
             score += 0.5
 
-        # Penalize fragments.
         if len(words) < 5:
             score -= 2
 
-        # Penalize extremely long sentences.
         if len(words) > 60:
             score -= 1
 
@@ -1258,14 +1378,11 @@ def generate_summary(
 
         selected.append(item)
 
-    # If filtering removed everything,
-    # use original ranked sentences.
     if not selected:
         selected = scored[
             :max_sentences
         ]
 
-    # Restore transcript order.
     selected.sort(
         key=lambda item: item[1]
     )
@@ -1343,7 +1460,6 @@ def generate_key_points(
         if len(words) < 6:
             continue
 
-        # Avoid near duplicates.
         word_set = set(words)
 
         duplicate = False
@@ -1406,10 +1522,6 @@ def generate_topics(
     result = []
     used = set()
 
-    # --------------------------------------------------------
-    # Prefer actual multi-word concepts.
-    # --------------------------------------------------------
-
     phrases = extract_phrase_candidates(
         text
     )
@@ -1419,7 +1531,6 @@ def generate_topics(
         if len(result) >= limit:
             break
 
-        # A topic must be meaningful.
         if len(
             phrase.split()
         ) < 2:
@@ -1430,7 +1541,6 @@ def generate_topics(
         if key in used:
             continue
 
-        # Require actual appearance.
         if phrase_occurrences(
             text,
             phrase
@@ -1442,10 +1552,6 @@ def generate_topics(
         )
 
         used.add(key)
-
-    # --------------------------------------------------------
-    # Individual topic terms.
-    # --------------------------------------------------------
 
     frequencies = word_frequency(
         text
@@ -1460,8 +1566,6 @@ def generate_topics(
 
         score = frequency
 
-        # Terms used in educational sentences
-        # receive additional importance.
         for sentence in split_sentences(
             text
         ):
@@ -1505,8 +1609,6 @@ def generate_topics(
         if key in used:
             continue
 
-        # Do not show a single word if it is already
-        # inside a displayed phrase.
         if any(
             key in phrase.split()
             for phrase in used
@@ -1939,9 +2041,7 @@ def generate_study_notes(text):
     if not text:
         return empty_result
 
-    print(
-        "  ├─ Extracting study sentences..."
-    )
+    print("  ├─ Extracting study sentences...")
 
     sentences = remove_duplicate_sentences(
         split_sentences(text)
@@ -1951,103 +2051,40 @@ def generate_study_notes(text):
 
         return {
             **empty_result,
-            "overview":
-                "No readable study content available."
+            "overview": "No readable study content available."
         }
 
-    # --------------------------------------------------------
-    # DEFINITIONS
-    # --------------------------------------------------------
+    print("  ├─ Extracting accurate definitions...")
 
-    print(
-        "  ├─ Extracting accurate definitions..."
+    definitions = extract_definition_sentences(sentences)
+
+    print("  ├─ Extracting main concepts...")
+
+    concepts = extract_concept_sentences(sentences)
+
+    print("  ├─ Extracting actual classifications...")
+
+    types = extract_type_sentences(sentences)
+
+    print("  ├─ Extracting examples and applications...")
+
+    examples = extract_example_sentences(sentences)
+
+    print("  ├─ Selecting important study points...")
+
+    important_points = generate_important_study_points(
+        text,
+        limit=10
     )
 
-    definitions = (
-        extract_definition_sentences(
-            sentences
-        )
+    print("  ├─ Extracting important terminology...")
+
+    important_terms = generate_important_terms(
+        text,
+        limit=12
     )
 
-    # --------------------------------------------------------
-    # CONCEPTS
-    # --------------------------------------------------------
-
-    print(
-        "  ├─ Extracting main concepts..."
-    )
-
-    concepts = (
-        extract_concept_sentences(
-            sentences
-        )
-    )
-
-    # --------------------------------------------------------
-    # TYPES
-    # --------------------------------------------------------
-
-    print(
-        "  ├─ Extracting actual classifications..."
-    )
-
-    types = (
-        extract_type_sentences(
-            sentences
-        )
-    )
-
-    # --------------------------------------------------------
-    # EXAMPLES
-    # --------------------------------------------------------
-
-    print(
-        "  ├─ Extracting examples and applications..."
-    )
-
-    examples = (
-        extract_example_sentences(
-            sentences
-        )
-    )
-
-    # --------------------------------------------------------
-    # IMPORTANT POINTS
-    # --------------------------------------------------------
-
-    print(
-        "  ├─ Selecting important study points..."
-    )
-
-    important_points = (
-        generate_important_study_points(
-            text,
-            limit=10
-        )
-    )
-
-    # --------------------------------------------------------
-    # IMPORTANT TERMS
-    # --------------------------------------------------------
-
-    print(
-        "  ├─ Extracting important terminology..."
-    )
-
-    important_terms = (
-        generate_important_terms(
-            text,
-            limit=12
-        )
-    )
-
-    # --------------------------------------------------------
-    # OVERVIEW
-    # --------------------------------------------------------
-
-    print(
-        "  ├─ Creating study overview..."
-    )
+    print("  ├─ Creating study overview...")
 
     overview_parts = []
 
@@ -2056,64 +2093,41 @@ def generate_study_notes(text):
         if len(overview_parts) >= 2:
             break
 
-        overview_parts.append(
-            item
-        )
+        overview_parts.append(item)
 
     for item in concepts:
 
         if len(overview_parts) >= 3:
             break
 
-        if normalize_for_comparison(
-            item
-        ) in {
-            normalize_for_comparison(
-                x
-            )
+        if normalize_for_comparison(item) in {
+            normalize_for_comparison(x)
             for x in overview_parts
         }:
             continue
 
-        overview_parts.append(
-            item
-        )
+        overview_parts.append(item)
 
     if overview_parts:
-
-        overview = " ".join(
-            overview_parts
-        )
-
+        overview = " ".join(overview_parts)
     else:
-
         overview = generate_summary(
             text,
             max_sentences=3
         )
 
-    # --------------------------------------------------------
-    # QUICK REVISION
-    # --------------------------------------------------------
+    print("  ├─ Creating quick revision...")
 
-    print(
-        "  ├─ Creating quick revision..."
+    quick_revision = generate_quick_revision(
+        definitions=definitions,
+        concepts=concepts,
+        types=types,
+        examples=examples,
+        important_points=important_points,
+        limit=8
     )
 
-    quick_revision = (
-        generate_quick_revision(
-            definitions=definitions,
-            concepts=concepts,
-            types=types,
-            examples=examples,
-            important_points=important_points,
-            limit=8
-        )
-    )
-
-    print(
-        "  └─ Study notes completed."
-    )
+    print("  └─ Study notes completed.")
 
     return {
         "overview": overview,
@@ -2147,21 +2161,16 @@ def is_good_quiz_answer(answer):
     if not answer:
         return False
 
-    words = extract_words(
-        answer
-    )
+    words = extract_words(answer)
 
     if not words:
         return False
 
     if len(words) == 1:
-
         word = words[0]
-
         if not is_valid_term(word):
             return False
 
-    # Multi-word answers must also be meaningful.
     for word in words:
 
         if word in STOPWORDS:
@@ -2182,29 +2191,20 @@ def find_answer_candidates(
     frequencies
 ):
 
-    words = extract_words(
-        sentence
-    )
+    words = extract_words(sentence)
 
     candidates = []
 
     for word in words:
 
-        if not is_valid_term(
-            word
-        ):
+        if not is_valid_term(word):
             continue
 
-        # Answers should have some evidence
-        # in the transcript.
         if frequencies[word] < 1:
             continue
 
-        candidates.append(
-            word
-        )
+        candidates.append(word)
 
-    # Preserve sentence order.
     result = []
     seen = set()
 
@@ -2216,10 +2216,7 @@ def find_answer_candidates(
             continue
 
         seen.add(key)
-
-        result.append(
-            candidate
-        )
+        result.append(candidate)
 
     return result
 
@@ -2234,9 +2231,7 @@ def make_blank_question(
 ):
 
     pattern = re.compile(
-        r"\b" +
-        re.escape(answer) +
-        r"\b",
+        r"\b" + re.escape(answer) + r"\b",
         flags=re.IGNORECASE
     )
 
@@ -2249,9 +2244,7 @@ def make_blank_question(
     if question == sentence:
         return None
 
-    if question.count(
-        "_____"
-    ) != 1:
+    if question.count("_____") != 1:
         return None
 
     return question
@@ -2268,14 +2261,10 @@ def validate_quiz_question(
     if not question:
         return False
 
-    if question.count(
-        "_____"
-    ) != 1:
+    if question.count("_____") != 1:
         return False
 
-    words = extract_words(
-        question
-    )
+    words = extract_words(question)
 
     if len(words) < 7:
         return False
@@ -2310,20 +2299,13 @@ def select_distractors(
             continue
 
         if word_lower in sentence_words:
-            # Avoid using another word from the same
-            # sentence when it would make the question
-            # ambiguous.
             continue
 
-        if not is_good_quiz_answer(
-            word
-        ):
+        if not is_good_quiz_answer(word):
             continue
 
-        # Similar lexical size helps presentation.
         length_difference = abs(
-            len(word)
-            - len(answer)
+            len(word) - len(answer)
         )
 
         if length_difference > 10:
@@ -2336,8 +2318,6 @@ def select_distractors(
             )
         )
 
-    # If strict filtering does not provide enough
-    # options, use meaningful transcript terms.
     if len(candidates) < limit:
 
         candidates = []
@@ -2349,9 +2329,7 @@ def select_distractors(
             if word_lower == answer_lower:
                 continue
 
-            if not is_good_quiz_answer(
-                word
-            ):
+            if not is_good_quiz_answer(word):
                 continue
 
             candidates.append(
@@ -2374,10 +2352,7 @@ def select_distractors(
         if key == answer_lower:
             continue
 
-        result.append(
-            word
-        )
-
+        result.append(word)
         seen.add(key)
 
         if len(result) >= limit:
@@ -2389,15 +2364,16 @@ def select_distractors(
 # ============================================================
 # QUIZ
 # ============================================================
+# Phase-4b — each question now includes "explanation" set to
+# the original source sentence.
+# ============================================================
 
 def generate_quiz(
     text,
     number_of_questions=5
 ):
 
-    text = normalize_text(
-        text
-    )
+    text = normalize_text(text)
 
     if not text:
         return []
@@ -2409,22 +2385,14 @@ def generate_quiz(
     if not sentences:
         return []
 
-    frequencies = word_frequency(
-        text
-    )
+    frequencies = word_frequency(text)
 
     if len(frequencies) < 4:
         return []
 
-    # --------------------------------------------------------
-    # Rank sentences.
-    # --------------------------------------------------------
-
     important_words = [
         word
-        for word, _ in frequencies.most_common(
-            40
-        )
+        for word, _ in frequencies.most_common(40)
     ]
 
     scored = score_sentences(
@@ -2442,10 +2410,6 @@ def generate_quiz(
     used_answers = set()
     used_questions = set()
 
-    # --------------------------------------------------------
-    # Build transcript-grounded questions.
-    # --------------------------------------------------------
-
     for score, _, sentence in scored:
 
         if len(questions) >= number_of_questions:
@@ -2454,19 +2418,14 @@ def generate_quiz(
         if score < 2:
             continue
 
-        if is_conversational_sentence(
-            sentence
-        ):
+        if is_conversational_sentence(sentence):
             continue
 
-        candidates = (
-            find_answer_candidates(
-                sentence,
-                frequencies
-            )
+        candidates = find_answer_candidates(
+            sentence,
+            frequencies
         )
 
-        # Prefer meaningful terms.
         candidates.sort(
             key=lambda word: (
                 -frequencies[word],
@@ -2479,47 +2438,33 @@ def generate_quiz(
             if len(questions) >= number_of_questions:
                 break
 
-            answer = clean_answer(
-                answer
-            )
+            answer = clean_answer(answer)
 
             answer_key = answer.lower()
 
             if answer_key in used_answers:
                 continue
 
-            question_text = (
-                make_blank_question(
-                    sentence,
-                    answer
-                )
+            question_text = make_blank_question(
+                sentence,
+                answer
             )
 
-            if not validate_quiz_question(
-                question_text
-            ):
+            if not validate_quiz_question(question_text):
                 continue
 
-            normalized_question = (
-                normalize_for_comparison(
-                    question_text
-                )
+            normalized_question = normalize_for_comparison(
+                question_text
             )
 
             if normalized_question in used_questions:
                 continue
 
-            # ------------------------------------------------
-            # Get transcript-grounded distractors.
-            # ------------------------------------------------
-
-            distractors = (
-                select_distractors(
-                    answer=answer,
-                    sentence=sentence,
-                    frequencies=frequencies,
-                    limit=3
-                )
+            distractors = select_distractors(
+                answer=answer,
+                sentence=sentence,
+                frequencies=frequencies,
+                limit=3
             )
 
             if len(distractors) < 3:
@@ -2537,31 +2482,20 @@ def generate_quiz(
                 for option in options
             ]
 
-            if len(
-                set(normalized_options)
-            ) != 4:
+            if len(set(normalized_options)) != 4:
                 continue
 
             questions.append(
                 {
-                    "question":
-                        question_text,
-
-                    "options":
-                        options,
-
-                    "answer":
-                        answer
+                    "question": question_text,
+                    "options": options,
+                    "answer": answer,
+                    "explanation": sentence
                 }
             )
 
-            used_answers.add(
-                answer_key
-            )
-
-            used_questions.add(
-                normalized_question
-            )
+            used_answers.add(answer_key)
+            used_questions.add(normalized_question)
 
             break
 
@@ -2572,28 +2506,15 @@ def generate_quiz(
 # STATISTICS
 # ============================================================
 
-def generate_statistics(
-    text
-):
+def generate_statistics(text):
 
-    text = normalize_text(
-        text
-    )
+    text = normalize_text(text)
 
-    words = extract_words(
-        text
-    )
-
-    sentences = split_sentences(
-        text
-    )
-
-    unique_words = set(
-        words
-    )
+    words = extract_words(text)
+    sentences = split_sentences(text)
+    unique_words = set(words)
 
     if not words:
-
         return {
             "word_count": 0,
             "sentence_count": 0,
@@ -2601,26 +2522,16 @@ def generate_statistics(
             "reading_time_minutes": 0
         }
 
-    # 200 words/minute.
     reading_time = max(
         1,
-        round(
-            len(words) / 200
-        )
+        round(len(words) / 200)
     )
 
     return {
-        "word_count":
-            len(words),
-
-        "sentence_count":
-            len(sentences),
-
-        "unique_word_count":
-            len(unique_words),
-
-        "reading_time_minutes":
-            reading_time
+        "word_count": len(words),
+        "sentence_count": len(sentences),
+        "unique_word_count": len(unique_words),
+        "reading_time_minutes": reading_time
     }
 
 
@@ -2631,39 +2542,22 @@ def generate_statistics(
 def empty_ai_result():
 
     return {
-        "summary":
-            "No transcript available.",
-
+        "summary": "No transcript available.",
         "key_points": [],
-
         "topics": [],
-
         "study_notes": {
-            "overview":
-                "No transcript available.",
-
+            "overview": "No transcript available.",
             "definitions": [],
-
             "concepts": [],
-
             "types": [],
-
             "examples": [],
-
             "important_points": [],
-
             "key_points": [],
-
             "important_terms": [],
-
             "quick_revision": []
         },
-
         "quiz": [],
-
-        "quiz_available":
-            False,
-
+        "quiz_available": False,
         "statistics": {
             "word_count": 0,
             "sentence_count": 0,
@@ -2674,14 +2568,388 @@ def empty_ai_result():
 
 
 # ============================================================
-# COMPLETE PHASE 2 PROCESSING
+# GEMINI PROMPT BUILDER  (Phase-4b)
+# ============================================================
+
+def _build_gemini_prompt(text):
+    """
+    Build the single-call Gemini prompt.
+    """
+    return (
+        "You are an AI study assistant. Convert the following "
+        "lecture transcript into structured study materials.\n"
+        "\n"
+        "STRICT RULES:\n"
+        "1. Use ONLY information that appears in the transcript. "
+        "Do NOT invent facts, definitions, or examples.\n"
+        "2. Write ALL output in the SAME LANGUAGE as the transcript. "
+        "If the transcript is in Hindi or Marathi, output must be in "
+        "Hindi or Marathi (Devanagari script). If English, output in "
+        "English.\n"
+        "3. Summary must be a real synthesis in 3-6 sentences — do "
+        "not just copy sentences verbatim.\n"
+        "4. Quiz questions must test UNDERSTANDING, not just word "
+        "recall. Avoid fill-in-the-blank style questions.\n"
+        "5. Each quiz question must have EXACTLY 4 options, and the "
+        "`answer` field must EXACTLY match one of those 4 options "
+        "(identical spelling, case-insensitive comparison).\n"
+        "6. Each quiz `explanation` must reference what in the "
+        "transcript supports the answer (1-2 sentences).\n"
+        "7. If the transcript has no quiz-worthy content, return an "
+        "empty quiz list.\n"
+        "8. If the transcript has no clear definitions, return an "
+        "empty definitions list (do not fabricate).\n"
+        "\n"
+        "TRANSCRIPT:\n"
+        "-----\n"
+        f"{text}\n"
+        "-----"
+    )
+
+
+# ============================================================
+# GEMINI RESULT VALIDATION  (Phase-4b)
+# ============================================================
+
+def _as_str_list(value):
+    """Coerce a value to a list of non-empty stripped strings."""
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        s = str(item).strip()
+        if s:
+            out.append(s)
+    return out
+
+
+def _validate_gemini_result(data):
+    """
+    Validate + normalize Gemini's structured output.
+
+    Returns a normalized dict in the same shape as the
+    rule-based pipeline (minus statistics — orchestrator fills).
+    Returns None if the shape is too broken to use.
+    """
+    if not isinstance(data, dict):
+        return None
+
+    summary = str(data.get("summary", "")).strip()
+
+    key_points = _as_str_list(data.get("key_points", []))
+    topics = _as_str_list(data.get("topics", []))
+
+    raw_notes = data.get("study_notes", {})
+    if not isinstance(raw_notes, dict):
+        raw_notes = {}
+
+    important_points = _as_str_list(
+        raw_notes.get("important_points", [])
+    )
+
+    study_notes = {
+        "overview": str(
+            raw_notes.get("overview", "")
+        ).strip() or summary,
+        "definitions": _as_str_list(
+            raw_notes.get("definitions", [])
+        ),
+        "concepts": _as_str_list(
+            raw_notes.get("concepts", [])
+        ),
+        "types": _as_str_list(
+            raw_notes.get("types", [])
+        ),
+        "examples": _as_str_list(
+            raw_notes.get("examples", [])
+        ),
+        "important_points": important_points,
+        "key_points": list(important_points),
+        "important_terms": _as_str_list(
+            raw_notes.get("important_terms", [])
+        ),
+        "quick_revision": _as_str_list(
+            raw_notes.get("quick_revision", [])
+        ),
+    }
+
+    raw_quiz = data.get("quiz", [])
+    quiz = []
+
+    if isinstance(raw_quiz, list):
+        for item in raw_quiz:
+            if not isinstance(item, dict):
+                continue
+
+            question = str(item.get("question", "")).strip()
+            options = _as_str_list(item.get("options", []))
+            answer = str(item.get("answer", "")).strip()
+            explanation = str(item.get("explanation", "")).strip()
+
+            if not question:
+                continue
+
+            if len(options) != 4:
+                continue
+
+            matched_answer = None
+            for opt in options:
+                if opt.casefold() == answer.casefold():
+                    matched_answer = opt
+                    break
+
+            if matched_answer is None:
+                continue
+
+            quiz.append({
+                "question": question,
+                "options": options,
+                "answer": matched_answer,
+                "explanation": explanation,
+            })
+
+    return {
+        "summary": summary,
+        "key_points": key_points,
+        "topics": topics,
+        "study_notes": study_notes,
+        "quiz": quiz,
+        "quiz_available": len(quiz) > 0,
+        "statistics": {},
+    }
+
+
+# ============================================================
+# GEMINI PROCESSING  (primary path)
+# ============================================================
+# Tries GEMINI_MODEL first, then each entry in
+# GEMINI_MODEL_FALLBACKS if the primary returns 404.
+# Returns normalized dict on success, None on ANY failure.
+# Never raises — caller falls back to rule-based.
+# ============================================================
+
+def _generate_with_gemini(text):
+    """
+    Try Gemini. Returns a dict with study materials, or None.
+
+    Tries GEMINI_MODEL first, then each entry in
+    GEMINI_MODEL_FALLBACKS if the model returns 404
+    (retired / not available to new users).
+
+    Fails silently (returns None) on:
+      - missing API key
+      - missing SDK or Pydantic
+      - text too long
+      - network error / timeout
+      - rate limit (429) / auth error (401)
+      - invalid or unparseable response
+    """
+
+    # --------------------------------------------------------
+    # GUARD 1 — API key configured
+    # --------------------------------------------------------
+
+    if not GEMINI_API_KEY:
+        print("Gemini: no API key — skipping cloud path.")
+        return None
+
+    # --------------------------------------------------------
+    # GUARD 2 — SDK + Pydantic available
+    # --------------------------------------------------------
+
+    if not GEMINI_SDK_AVAILABLE:
+        print("Gemini: SDK not installed — skipping cloud path.")
+        return None
+
+    if not PYDANTIC_AVAILABLE:
+        print("Gemini: Pydantic not available — skipping cloud path.")
+        return None
+
+    # --------------------------------------------------------
+    # GUARD 3 — Transcript not too large
+    # --------------------------------------------------------
+
+    if len(text) > GEMINI_MAX_INPUT_CHARS:
+        print(
+            f"Gemini: transcript too long "
+            f"({len(text)} chars > {GEMINI_MAX_INPUT_CHARS}) — "
+            f"skipping cloud path."
+        )
+        return None
+
+    # --------------------------------------------------------
+    # Model chain — primary first, then fallbacks
+    # --------------------------------------------------------
+
+    models_to_try = [GEMINI_MODEL] + [
+        name for name in GEMINI_MODEL_FALLBACKS
+        if name != GEMINI_MODEL
+    ]
+
+    prompt = _build_gemini_prompt(text)
+
+    for model_name in models_to_try:
+
+        try:
+            print(
+                f"Gemini: sending transcript "
+                f"({len(text)} chars) to {model_name}..."
+            )
+
+            client = genai.Client(api_key=GEMINI_API_KEY)
+
+            config = types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=_GeminiAIResult,
+                temperature=0.2,
+            )
+
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=config,
+            )
+
+            # ------------------------------------------------
+            # Parse response — prefer `parsed`, fall back to text
+            # ------------------------------------------------
+
+            parsed = getattr(response, "parsed", None)
+
+            if parsed is not None:
+                if hasattr(parsed, "model_dump"):
+                    data = parsed.model_dump()
+                else:
+                    data = dict(parsed)
+            else:
+                raw_text = getattr(response, "text", None)
+                if not raw_text:
+                    print(
+                        f"Gemini ({model_name}): empty response."
+                    )
+                    return None
+                data = json.loads(raw_text)
+
+            # ------------------------------------------------
+            # Validate + normalize
+            # ------------------------------------------------
+
+            normalized = _validate_gemini_result(data)
+
+            if normalized is None:
+                print(
+                    f"Gemini ({model_name}): "
+                    f"response validation failed."
+                )
+                return None
+
+            return normalized
+
+        except Exception as error:
+            message = str(error)
+            print(f"Gemini error ({model_name}): {message}")
+
+            # 404 → model retired / not available to new
+            # users → try the next model in the chain.
+            if "404" in message or "NOT_FOUND" in message:
+                continue
+
+            # Any other error (401, 429, timeout, ...) →
+            # stop trying, fall back to rule-based.
+            return None
+
+    return None
+
+
+# ============================================================
+# RULE-BASED PIPELINE  (fallback path)
+# ============================================================
+
+def _generate_with_rules(text):
+
+    print("Generating summary...")
+
+    summary = generate_summary(
+        text,
+        max_sentences=6
+    )
+
+    print("Generating accurate key points...")
+
+    key_points = generate_key_points(
+        text,
+        limit=8
+    )
+
+    print("Extracting important topics...")
+
+    topics = generate_topics(
+        text,
+        limit=8
+    )
+
+    print("Generating study notes...")
+
+    study_notes = generate_study_notes(text)
+
+    print("Generating transcript-grounded quiz...")
+
+    quiz = generate_quiz(
+        text,
+        number_of_questions=5
+    )
+
+    quiz_available = (
+        isinstance(quiz, list)
+        and len(quiz) > 0
+    )
+
+    if quiz_available:
+        print(
+            "Quiz generated successfully: "
+            f"{len(quiz)} question(s)"
+        )
+    else:
+        print("Quiz not generated.")
+        print(
+            "Reason: insufficient suitable "
+            "transcript-grounded information."
+        )
+
+    print("Generating statistics...")
+
+    statistics = generate_statistics(text)
+
+    return {
+        "summary": summary,
+        "key_points": key_points,
+        "topics": topics,
+        "study_notes": study_notes,
+        "quiz": quiz,
+        "quiz_available": quiz_available,
+        "statistics": statistics,
+    }
+
+
+# ============================================================
+# MAIN ENTRY POINT  (orchestrator)
+# ============================================================
+# Signature unchanged — app.py needs ZERO edits.
 # ============================================================
 
 def process_with_ai(text):
+    """
+    Generate structured study materials from a transcript.
 
-    text = normalize_text(
-        text
-    )
+    Primary:  Gemini 3.5 Flash-Lite (abstractive summary,
+              synthesized notes, conceptual quiz, explanations)
+    Fallback: rule-based extractive pipeline (offline,
+              deterministic, transcript-grounded)
+
+    Signature unchanged from Phase 2.
+    """
+
+    text = normalize_text(text)
 
     if not text:
         return empty_ai_result()
@@ -2691,138 +2959,22 @@ def process_with_ai(text):
     print("PHASE 2 AI PROCESSING")
     print("=" * 60)
 
-    # --------------------------------------------------------
-    # SUMMARY
-    # --------------------------------------------------------
+    print(f"Trying Gemini ({GEMINI_MODEL})...")
 
-    print(
-        "Generating summary..."
-    )
+    result = _generate_with_gemini(text)
 
-    summary = generate_summary(
-        text,
-        max_sentences=6
-    )
-
-    # --------------------------------------------------------
-    # KEY POINTS
-    # --------------------------------------------------------
-
-    print(
-        "Generating accurate key points..."
-    )
-
-    key_points = generate_key_points(
-        text,
-        limit=8
-    )
-
-    # --------------------------------------------------------
-    # TOPICS
-    # --------------------------------------------------------
-
-    print(
-        "Extracting important topics..."
-    )
-
-    topics = generate_topics(
-        text,
-        limit=8
-    )
-
-    # --------------------------------------------------------
-    # STUDY NOTES
-    # --------------------------------------------------------
-
-    print(
-        "Generating study notes..."
-    )
-
-    study_notes = generate_study_notes(
-        text
-    )
-
-    # --------------------------------------------------------
-    # QUIZ
-    # --------------------------------------------------------
-
-    print(
-        "Generating transcript-grounded quiz..."
-    )
-
-    quiz = generate_quiz(
-        text,
-        number_of_questions=5
-    )
-
-    quiz_available = (
-        isinstance(
-            quiz,
-            list
-        )
-        and
-        len(quiz) > 0
-    )
-
-    if quiz_available:
-
+    if result is None:
         print(
-            "Quiz generated successfully: "
-            f"{len(quiz)} question(s)"
+            "Gemini unavailable or failed. "
+            "Using rule-based pipeline."
         )
+        result = _generate_with_rules(text)
 
-    else:
-
-        print(
-            "Quiz not generated."
-        )
-
-        print(
-            "Reason: insufficient suitable "
-            "transcript-grounded information."
-        )
-
-    # --------------------------------------------------------
-    # STATISTICS
-    # --------------------------------------------------------
-
-    print(
-        "Generating statistics..."
-    )
-
-    statistics = generate_statistics(
-        text
-    )
-
-    # --------------------------------------------------------
-    # COMPLETE
-    # --------------------------------------------------------
+    if not result.get("statistics"):
+        result["statistics"] = generate_statistics(text)
 
     print()
-    print(
-        "Phase 2 processing completed."
-    )
+    print("Phase 2 processing completed.")
     print("=" * 60)
 
-    return {
-        "summary":
-            summary,
-
-        "key_points":
-            key_points,
-
-        "topics":
-            topics,
-
-        "study_notes":
-            study_notes,
-
-        "quiz":
-            quiz,
-
-        "quiz_available":
-            quiz_available,
-
-        "statistics":
-            statistics
-    }
+    return result

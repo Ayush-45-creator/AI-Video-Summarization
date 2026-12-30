@@ -15,6 +15,7 @@ from werkzeug.security import (
 )
 
 import os
+import re
 import uuid
 import sqlite3
 import threading
@@ -217,6 +218,28 @@ def init_database():
 
 
     # --------------------------------------------------------
+    # Phase-4b Module 5 — additive schema migration
+    # Adds quiz_title + source_type columns.
+    # Safe: ALTER TABLE ADD COLUMN preserves all existing
+    # records. On subsequent startups the ALTER raises
+    # OperationalError ("duplicate column") which we ignore.
+    # --------------------------------------------------------
+
+    for column_name, column_type in [
+        ("quiz_title", "TEXT"),
+        ("source_type", "TEXT"),
+    ]:
+        try:
+            cursor.execute(
+                f"ALTER TABLE quiz_results "
+                f"ADD COLUMN {column_name} {column_type}"
+            )
+        except sqlite3.OperationalError:
+            # Column already exists — normal on subsequent starts
+            pass
+
+
+    # --------------------------------------------------------
     # DEFAULT ADMIN
     # --------------------------------------------------------
 
@@ -277,6 +300,10 @@ def create_processing_job():
             "message": "Preparing your video...",
 
             "source": "",
+
+            # Phase-4b Module 5 — quiz metadata
+            "quiz_title": "",
+            "video_id": "",
 
             "result_url": None,
 
@@ -698,6 +725,44 @@ def process_transcript_background(
 
 
         # ====================================================
+        # Phase-4b Module 5 — resolve quiz_title
+        # Priority: filename (local) → AI top topic →
+        #           YouTube video_id → "Untitled Quiz"
+        # ====================================================
+
+        with processing_jobs_lock:
+
+            job = processing_jobs.get(job_id)
+
+            if job:
+
+                if not job.get("quiz_title"):
+
+                    ai_topics = ai_result.get("topics", [])
+
+                    if ai_topics:
+
+                        job["quiz_title"] = str(
+                            ai_topics[0]
+                        ).strip()
+
+                    elif job.get("video_id"):
+
+                        job["quiz_title"] = (
+                            "YouTube: " + job["video_id"]
+                        )
+
+                    else:
+
+                        job["quiz_title"] = "Untitled Quiz"
+
+                # Freeze source_type for submit_quiz
+                job["source_type"] = job.get(
+                    "source", "Unknown"
+                )
+
+
+        # ====================================================
         # FINISH
         # ====================================================
 
@@ -865,6 +930,14 @@ def process_video():
             processing_jobs[job_id][
                 "source"
             ] = "Local Video"
+
+            # Phase-4b Module 5 — quiz title from filename
+            processing_jobs[job_id][
+                "quiz_title"
+            ] = (
+                file.filename.strip()
+                if file.filename else ""
+            )
 
 
         # ====================================================
@@ -1104,6 +1177,29 @@ def process_youtube():
             processing_jobs[job_id][
                 "source"
             ] = "YouTube"
+
+
+        # ----------------------------------------------------
+        # Phase-4b Module 5 — extract YouTube video ID
+        # (used as fallback title if AI returns no topics)
+        # ----------------------------------------------------
+
+        video_id_match = re.search(
+            r"(?:v=|youtu\.be/|youtube\.com/embed/|shorts/)"
+            r"([A-Za-z0-9_-]{11})",
+            url
+        )
+
+        video_id = (
+            video_id_match.group(1)
+            if video_id_match else ""
+        )
+
+        with processing_jobs_lock:
+
+            processing_jobs[job_id][
+                "video_id"
+            ] = video_id
 
 
         # ====================================================
@@ -1666,7 +1762,7 @@ def submit_quiz(job_id):
         # STORE QUESTION REVIEW DATA
         # ----------------------------------------------------
 
-            question_results.append({
+        question_results.append({
             "question": question.get("question", ""),
 
             "options": options,
@@ -1680,8 +1776,47 @@ def submit_quiz(job_id):
             "is_correct": is_correct,
             "status": status,
 
+            # Phase-4b Module 4 — explanation from AI
             "explanation": question.get("explanation", "")
         })
+
+    # --------------------------------------------------------
+    # Phase-4b Module 5 — read quiz metadata for the DB record
+    # --------------------------------------------------------
+
+    job_meta = get_job(job_id) or {}
+
+    quiz_title_to_save = (
+        job_meta.get("quiz_title", "") or ""
+    ).strip()
+
+    # Safety fallback — try AI top topic if title empty
+    if not quiz_title_to_save:
+
+        ai_topics = (
+            (job_meta.get("result") or {})
+            .get("ai_result", {})
+            .get("topics", [])
+        )
+
+        if ai_topics:
+
+            quiz_title_to_save = str(
+                ai_topics[0]
+            ).strip()
+
+    if not quiz_title_to_save:
+
+        quiz_title_to_save = "Untitled Quiz"
+
+
+    source_type_to_save = (
+        job_meta.get("source_type", "")
+        or job_meta.get("source", "")
+        or ""
+    ).strip()
+
+
     # --------------------------------------------------------
     # SAVE RESULT TO SQLITE DATABASE
     # --------------------------------------------------------
@@ -1703,9 +1838,11 @@ def submit_quiz(job_id):
                     year_sem,
                     marks,
                     total_questions,
-                    submitted_at
+                    submitted_at,
+                    quiz_title,
+                    source_type
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 name,
                 branch,
@@ -1713,7 +1850,9 @@ def submit_quiz(job_id):
                 year_sem,
                 marks,
                 total_questions,
-                submitted_at
+                submitted_at,
+                quiz_title_to_save,
+                source_type_to_save
             ))
 
     except sqlite3.Error as error:
@@ -1732,6 +1871,8 @@ def submit_quiz(job_id):
     print("Year/Semester:", year_sem)
     print("Marks:", marks)
     print("Total Questions:", total_questions)
+    print("Quiz Title:", quiz_title_to_save)
+    print("Source Type:", source_type_to_save)
     print("=" * 50)
 
     return render_template(
@@ -3027,6 +3168,58 @@ def quiz_results():
 
 
     # ========================================================
+    # Phase-4b Module 5 — dashboard aggregates
+    # ========================================================
+
+    total_attempts = len(results)
+
+    unique_students = len({
+        (r["name"], r["roll_no"]) for r in results
+    })
+
+    percentages = [
+        (r["marks"] / r["total_questions"]) * 100
+        for r in results
+        if r["total_questions"]
+        and r["total_questions"] > 0
+    ]
+
+    if percentages:
+
+        average_percentage = round(
+            sum(percentages) / len(percentages), 1
+        )
+
+        pass_count = sum(
+            1 for p in percentages if p >= 60
+        )
+
+        pass_rate = round(
+            (pass_count / len(percentages)) * 100, 1
+        )
+
+    else:
+
+        average_percentage = 0
+        pass_rate = 0
+
+
+    # Distinct branches + quiz titles for filter dropdowns.
+    # Guard against NULL (legacy rows pre-migration).
+    branches = sorted({
+        str(r["branch"])
+        for r in results
+        if r["branch"]
+    })
+
+    quiz_titles = sorted({
+        str(r["quiz_title"])
+        for r in results
+        if "quiz_title" in r.keys() and r["quiz_title"]
+    })
+
+
+    # ========================================================
     # DASHBOARD
     # ========================================================
 
@@ -3039,7 +3232,15 @@ def quiz_results():
         admin_username=session.get(
             "admin_username",
             "Admin"
-        )
+        ),
+
+        # Phase-4b Module 5 additions
+        unique_students=unique_students,
+        total_attempts=total_attempts,
+        average_percentage=average_percentage,
+        pass_rate=pass_rate,
+        branches=branches,
+        quiz_titles=quiz_titles
     )
 
 

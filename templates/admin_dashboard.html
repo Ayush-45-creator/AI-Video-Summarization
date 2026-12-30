@@ -370,7 +370,7 @@
         }
 
         /* =====================================================
-           STATS
+           STATS  (Phase-4b Module 5 — 4 cards)
         ===================================================== */
 
         .stats {
@@ -378,7 +378,7 @@
             display: grid;
 
             grid-template-columns:
-                repeat(3, 1fr);
+                repeat(4, 1fr);
 
             gap: 16px;
 
@@ -613,6 +613,157 @@
         }
 
         /* =====================================================
+           FILTER BAR  (Phase-4b Module 5 — new)
+        ===================================================== */
+
+        .filter-bar {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 10px;
+
+            padding:
+                16px 22px;
+
+            border-bottom:
+                1px solid
+                rgba(255, 255, 255, 0.07);
+
+            align-items: center;
+        }
+
+        .search-box {
+
+            position: relative;
+
+            flex: 1;
+
+            min-width: 200px;
+
+            max-width: 340px;
+        }
+
+                .search-box i,
+        .search-box svg {
+
+            position: absolute;
+
+            left: 12px;
+
+            top: 50%;
+
+            transform: translateY(-50%);
+
+            width: 15px;
+            height: 15px;
+
+            color: #64748b;
+
+            pointer-events: none;
+        }
+
+        .search-box input {
+
+            width: 100%;
+
+            padding: 10px 12px 10px 36px;
+
+            background: rgba(2, 6, 23, 0.6);
+
+            border: 1px solid rgba(255, 255, 255, 0.09);
+
+            border-radius: 10px;
+
+            color: #e5e7eb;
+
+            font-size: 13px;
+
+            outline: none;
+
+            font-family: inherit;
+        }
+
+        .search-box input:focus {
+
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+
+        .filter-select {
+
+            padding: 10px 14px;
+
+            background: rgba(2, 6, 23, 0.6);
+
+            border: 1px solid rgba(255, 255, 255, 0.09);
+
+            border-radius: 10px;
+
+            color: #e5e7eb;
+
+            font-size: 13px;
+
+            cursor: pointer;
+
+            outline: none;
+
+            min-width: 160px;
+
+            font-family: inherit;
+        }
+
+        .filter-select:focus {
+
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+
+        .export-btn {
+
+            margin-left: auto;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 7px;
+
+            padding: 10px 14px;
+
+            background: rgba(34, 197, 94, 0.09);
+
+            border: 1px solid rgba(74, 222, 128, 0.20);
+
+            border-radius: 10px;
+
+            color: #86efac;
+
+            font-size: 13px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+            transition: all 0.2s ease;
+
+            font-family: inherit;
+        }
+
+        .export-btn:hover {
+
+            background: rgba(34, 197, 94, 0.15);
+
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+
+               .export-btn i,
+        .export-btn svg {
+
+            width: 14px;
+            height: 14px;
+        }
+
+        /* =====================================================
            TABLE
         ===================================================== */
 
@@ -627,7 +778,7 @@
 
             border-collapse: collapse;
 
-            min-width: 1000px;
+            min-width: 1100px;
         }
 
         th {
@@ -695,6 +846,21 @@
             color: #64748b;
 
             font-weight: 700;
+        }
+
+        .quiz-title-cell {
+
+            max-width: 220px;
+
+            color: #cbd5e1;
+
+            font-weight: 600;
+
+            overflow: hidden;
+
+            text-overflow: ellipsis;
+
+            white-space: nowrap;
         }
 
         .student-name {
@@ -780,6 +946,19 @@
 
             font-weight: 800;
         }
+
+        .score-pct {
+
+            font-size: 10px;
+
+            font-weight: 700;
+
+            margin-top: 3px;
+        }
+
+        .score-pct.pct-high { color: #4ade80; }
+        .score-pct.pct-med  { color: #fbbf24; }
+        .score-pct.pct-low  { color: #f87171; }
 
         .total-cell {
 
@@ -884,17 +1063,20 @@
            RESPONSIVE
         ===================================================== */
 
+        @media (max-width: 1000px) {
+
+            .stats {
+
+                grid-template-columns:
+                    repeat(2, 1fr);
+            }
+        }
+
         @media (max-width: 800px) {
 
             .page {
 
                 padding: 18px;
-            }
-
-            .stats {
-
-                grid-template-columns:
-                    1fr;
             }
 
             .topbar {
@@ -921,6 +1103,10 @@
                 font-size: 27px;
             }
 
+            .export-btn {
+
+                margin-left: 0;
+            }
         }
 
         @media (max-width: 500px) {
@@ -962,6 +1148,16 @@
                 font-size: 13px;
             }
 
+            .stats {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+            .filter-bar {
+
+                padding: 12px 14px;
+            }
         }
 
     </style>
@@ -1059,13 +1255,12 @@
 
 
         <!-- =================================================
-             STATISTICS
+             STATISTICS  (Phase-4b Module 5 — 4 cards)
         ================================================= -->
 
         <section class="stats">
 
-
-            <!-- STUDENTS -->
+            <!-- TOTAL STUDENTS -->
 
             <div class="glass-card stat-card">
 
@@ -1088,17 +1283,17 @@
                 </div>
 
                 <div class="stat-value">
-                    {{ results|length }}
+                    {{ unique_students }}
                 </div>
 
                 <div class="stat-description">
-                    Students recorded in the system
+                    Distinct students (name + roll)
                 </div>
 
             </div>
 
 
-            <!-- ATTEMPTS -->
+            <!-- QUIZ ATTEMPTS -->
 
             <div class="glass-card stat-card">
 
@@ -1121,17 +1316,17 @@
                 </div>
 
                 <div class="stat-value">
-                    {{ results|length }}
+                    {{ total_attempts }}
                 </div>
 
                 <div class="stat-description">
-                    Submitted quiz attempts
+                    Total submitted attempts
                 </div>
 
             </div>
 
 
-            <!-- SYSTEM -->
+            <!-- AVERAGE SCORE -->
 
             <div class="glass-card stat-card">
 
@@ -1140,25 +1335,58 @@
                     <div>
 
                         <div class="stat-title">
-                            Dashboard
+                            Average Score
                         </div>
 
                     </div>
 
                     <div class="stat-icon">
 
-                        <i data-lucide="layout-dashboard"></i>
+                        <i data-lucide="bar-chart-3"></i>
 
                     </div>
 
                 </div>
 
                 <div class="stat-value">
-                    Admin
+                    {{ average_percentage }}%
                 </div>
 
                 <div class="stat-description">
-                    Authorized administration access
+                    Mean across all attempts
+                </div>
+
+            </div>
+
+
+            <!-- PASS RATE -->
+
+            <div class="glass-card stat-card">
+
+                <div class="stat-top">
+
+                    <div>
+
+                        <div class="stat-title">
+                            Pass Rate
+                        </div>
+
+                    </div>
+
+                    <div class="stat-icon">
+
+                        <i data-lucide="award"></i>
+
+                    </div>
+
+                </div>
+
+                <div class="stat-value">
+                    {{ pass_rate }}%
+                </div>
+
+                <div class="stat-description">
+                    Attempts scoring ≥60%
                 </div>
 
             </div>
@@ -1200,12 +1428,13 @@
 
                 <div class="results-count">
 
-                    <i
+                                       <i
                         data-lucide="database"
                         style="width: 13px; height: 13px;"
                     ></i>
-
-                    {{ results|length }} Records
+                    <!-- inline style on <i> is lost after Lucide replaces it;
+                         add explicit CSS if the icon looks oversized -->
+                    <span id="records-count">{{ results|length }} Records</span>
 
                 </div>
 
@@ -1214,9 +1443,67 @@
 
             {% if results %}
 
+                <!-- FILTER BAR -->
+
+                <div class="filter-bar">
+
+                    <div class="search-box">
+
+                        <i data-lucide="search"></i>
+
+                        <input
+                            type="text"
+                            id="search-input"
+                            placeholder="Search by name or roll no..."
+                            autocomplete="off"
+                        >
+
+                    </div>
+
+                    <select id="branch-filter" class="filter-select">
+
+                        <option value="">All Branches</option>
+
+                        {% for branch in branches %}
+
+                            <option value="{{ branch }}">{{ branch }}</option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <select id="quiz-filter" class="filter-select">
+
+                        <option value="">All Quizzes</option>
+
+                        {% for quiz in quiz_titles %}
+
+                            <option value="{{ quiz }}">{{ quiz }}</option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <button
+                        type="button"
+                        id="export-csv-btn"
+                        class="export-btn"
+                    >
+
+                        <i data-lucide="download"></i>
+
+                        Export CSV
+
+                    </button>
+
+                </div>
+
+
+                <!-- TABLE -->
+
                 <div class="table-wrapper">
 
-                    <table>
+                    <table id="results-table">
 
                         <thead>
 
@@ -1224,6 +1511,10 @@
 
                                 <th>
                                     ID
+                                </th>
+
+                                <th>
+                                    Quiz Title
                                 </th>
 
                                 <th>
@@ -1263,12 +1554,37 @@
 
                             {% for result in results %}
 
-                                <tr>
+                                {% set total_q = result.total_questions or 0 %}
+
+                                {% set pct = ((result.marks / total_q) * 100)|round|int if total_q > 0 else 0 %}
+
+                                <tr
+                                    data-id="{{ result.id }}"
+                                    data-quiz="{{ result.quiz_title or '' }}"
+                                    data-name="{{ result.name or '' }}"
+                                    data-roll="{{ result.roll_no or '' }}"
+                                    data-branch="{{ result.branch or '' }}"
+                                    data-year="{{ result.year_sem or '' }}"
+                                    data-marks="{{ result.marks }}"
+                                    data-total="{{ result.total_questions }}"
+                                    data-percentage="{{ pct }}"
+                                    data-submitted="{{ result.submitted_at }}"
+                                >
 
                                     <!-- ID -->
 
                                     <td class="id-cell">
                                         #{{ result.id }}
+                                    </td>
+
+
+                                    <!-- QUIZ TITLE -->
+
+                                    <td
+                                        class="quiz-title-cell"
+                                        title="{{ result.quiz_title or '' }}"
+                                    >
+                                        {{ result.quiz_title or '—' }}
                                     </td>
 
 
@@ -1336,7 +1652,13 @@
 
                                     <td class="score-cell">
 
-                                        {{ result.marks }}
+                                        {{ result.marks }}/{{ result.total_questions }}
+
+                                        <div
+                                            class="score-pct {% if pct >= 80 %}pct-high{% elif pct >= 60 %}pct-med{% else %}pct-low{% endif %}"
+                                        >
+                                            {{ pct }}%
+                                        </div>
 
                                     </td>
 
@@ -1417,6 +1739,196 @@
     <script>
 
         lucide.createIcons();
+
+    </script>
+
+
+    <!-- =====================================================
+         Phase-4b Module 5 — client-side filter + CSV export
+    ====================================================== -->
+
+    <script>
+
+        (function () {
+
+            const tableRows = Array.from(
+                document.querySelectorAll(
+                    "#results-table tbody tr"
+                )
+            );
+
+            if (!tableRows.length) {
+                return;
+            }
+
+            const searchInput =
+                document.getElementById("search-input");
+            const branchFilter =
+                document.getElementById("branch-filter");
+            const quizFilter =
+                document.getElementById("quiz-filter");
+            const exportBtn =
+                document.getElementById("export-csv-btn");
+            const recordsCount =
+                document.getElementById("records-count");
+
+            function applyFilters() {
+
+                const searchTerm = (
+                    searchInput.value || ""
+                ).toLowerCase().trim();
+
+                const branchVal = branchFilter.value;
+                const quizVal = quizFilter.value;
+
+                let visible = 0;
+
+                tableRows.forEach((row) => {
+
+                    const name = (
+                        row.dataset.name || ""
+                    ).toLowerCase();
+
+                    const roll = (
+                        row.dataset.roll || ""
+                    ).toLowerCase();
+
+                    const branch = row.dataset.branch || "";
+                    const quiz = row.dataset.quiz || "";
+
+                    const matchSearch =
+                        !searchTerm ||
+                        name.includes(searchTerm) ||
+                        roll.includes(searchTerm);
+
+                    const matchBranch =
+                        !branchVal || branch === branchVal;
+
+                    const matchQuiz =
+                        !quizVal || quiz === quizVal;
+
+                    const show =
+                        matchSearch && matchBranch && matchQuiz;
+
+                    row.style.display = show ? "" : "none";
+
+                    if (show) visible++;
+                });
+
+                const total = tableRows.length;
+
+                if (recordsCount) {
+
+                    if (visible === total) {
+
+                        recordsCount.textContent =
+                            total + " Records";
+
+                    } else {
+
+                        recordsCount.textContent =
+                            visible + " of " + total + " Records";
+                    }
+                }
+            }
+
+            searchInput.addEventListener("input", applyFilters);
+            branchFilter.addEventListener("change", applyFilters);
+            quizFilter.addEventListener("change", applyFilters);
+
+
+            // ------------------------------------------------
+            // CSV export — exports currently visible rows
+            // ------------------------------------------------
+
+            function csvEscape(value) {
+
+                const s = String(value == null ? "" : value);
+
+                if (/[",\n\r]/.test(s)) {
+
+                    return '"' + s.replace(/"/g, '""') + '"';
+                }
+
+                return s;
+            }
+
+            exportBtn.addEventListener("click", function () {
+
+                const headers = [
+                    "ID",
+                    "Quiz Title",
+                    "Student",
+                    "Branch",
+                    "Roll No.",
+                    "Year/Sem",
+                    "Marks",
+                    "Total",
+                    "Percentage",
+                    "Submitted At"
+                ];
+
+                const rows = [];
+
+                tableRows.forEach((row) => {
+
+                    if (row.style.display === "none") return;
+
+                    rows.push([
+                        row.dataset.id || "",
+                        row.dataset.quiz || "",
+                        row.dataset.name || "",
+                        row.dataset.branch || "",
+                        row.dataset.roll || "",
+                        row.dataset.year || "",
+                        row.dataset.marks || "",
+                        row.dataset.total || "",
+                        (row.dataset.percentage || "0") + "%",
+                        row.dataset.submitted || ""
+                    ]);
+                });
+
+                const csvLines = [
+                    headers.map(csvEscape).join(",")
+                ];
+
+                rows.forEach((r) => {
+
+                    csvLines.push(
+                        r.map(csvEscape).join(",")
+                    );
+                });
+
+                // BOM so Excel handles UTF-8 (Devanagari etc.)
+                const csvContent =
+                    "\uFEFF" + csvLines.join("\r\n");
+
+                const blob = new Blob(
+                    [csvContent],
+                    { type: "text/csv;charset=utf-8;" }
+                );
+
+                const url = URL.createObjectURL(blob);
+
+                const link = document.createElement("a");
+
+                link.href = url;
+
+                link.download =
+                    "quiz_results_" +
+                    new Date().toISOString().slice(0, 10) +
+                    ".csv";
+
+                document.body.appendChild(link);
+
+                link.click();
+
+                document.body.removeChild(link);
+
+                URL.revokeObjectURL(url);
+            });
+
+        })();
 
     </script>
 

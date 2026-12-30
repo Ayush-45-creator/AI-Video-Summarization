@@ -12,13 +12,184 @@
 
     <title>Admin Login | AI Video Study Assistant</title>
 
-    <!-- Tailwind -->
+    <!-- Tailwind CDN (kept — all interactive styles use
+         class selectors so Preflight cannot override them) -->
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- =====================================================
+         APPLY SAVED THEME BEFORE ANYTHING RENDERS
+         (prevents flash of wrong theme on reload)
+    ====================================================== -->
+    <script>
+
+        (function () {
+
+            try {
+
+                var saved = localStorage.getItem("theme");
+
+                if (saved === "light" || saved === "dark") {
+
+                    document.documentElement.setAttribute(
+                        "data-theme",
+                        saved
+                    );
+
+                } else {
+
+                    document.documentElement.setAttribute(
+                        "data-theme",
+                        "dark"
+                    );
+                }
+
+            } catch (e) {
+
+                document.documentElement.setAttribute(
+                    "data-theme",
+                    "dark"
+                );
+            }
+
+        })();
+
+    </script>
+
     <style>
+
+        /* =====================================================
+           THEME VARIABLES — DARK (default)
+        ====================================================== */
+
+        :root,
+        [data-theme="dark"] {
+
+            --bg-base: #010101;
+            --bg-grad-1: #0d1b2a;
+            --bg-grad-2: #052e1b;
+
+            --glow-1: rgba(34, 197, 94, 0.055);
+            --glow-2: rgba(16, 185, 129, 0.045);
+
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --text-dim: #cbd5e1;
+
+            --card-bg: rgba(255, 255, 255, 0.035);
+            --card-border: rgba(255, 255, 255, 0.10);
+            --card-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+            --card-glow: rgba(34, 197, 94, 0.08);
+
+            --input-bg: rgba(2, 6, 23, 0.72);
+            --input-bg-focus: rgba(2, 6, 23, 0.90);
+            --input-border: rgba(255, 255, 255, 0.10);
+            --input-border-hover: rgba(255, 255, 255, 0.18);
+            --input-text: #f8fafc;
+            --input-placeholder: #64748b;
+            --autofill-bg: #020617;
+            --autofill-text: #f8fafc;
+
+            --icon-color: #64748b;
+            --icon-hover: #cbd5e1;
+
+            --accent: #4ade80;
+            --accent-strong: #22c55e;
+            --accent-gradient: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            --accent-text-on: #020617;
+            --accent-shadow: 0 8px 24px rgba(34, 197, 94, 0.22);
+            --accent-shadow-hover: 0 12px 28px rgba(34, 197, 94, 0.30);
+            --accent-ring: rgba(34, 197, 94, 0.10);
+
+            --shield-bg: rgba(34, 197, 94, 0.10);
+            --shield-border: rgba(74, 222, 128, 0.22);
+            --shield-shadow: 0 0 30px rgba(34, 197, 94, 0.10);
+
+            --alert-error-bg: rgba(239, 68, 68, 0.08);
+            --alert-error-border: rgba(239, 68, 68, 0.25);
+            --alert-error-text: #fca5a5;
+            --alert-error-icon: #f87171;
+
+            --footer-border: rgba(255, 255, 255, 0.07);
+            --code-bg: rgba(34, 197, 94, 0.08);
+            --code-border: rgba(74, 222, 128, 0.16);
+            --code-text: #86efac;
+
+            --toggle-bg: rgba(255, 255, 255, 0.05);
+            --toggle-border: rgba(255, 255, 255, 0.10);
+            --toggle-hover-bg: rgba(255, 255, 255, 0.10);
+        }
+
+
+        /* =====================================================
+           THEME VARIABLES — LIGHT
+        ====================================================== */
+
+        [data-theme="light"] {
+
+            --bg-base: #f0fdf4;
+            --bg-grad-1: #dcfce7;
+            --bg-grad-2: #f0fdf4;
+
+            --glow-1: rgba(34, 197, 94, 0.10);
+            --glow-2: rgba(16, 185, 129, 0.08);
+
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --text-dim: #334155;
+
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --card-border: rgba(15, 23, 42, 0.08);
+            --card-shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
+            --card-glow: rgba(34, 197, 94, 0.12);
+
+            --input-bg: #ffffff;
+            --input-bg-focus: #ffffff;
+            --input-border: rgba(15, 23, 42, 0.12);
+            --input-border-hover: rgba(15, 23, 42, 0.20);
+            --input-text: #0f172a;
+            --input-placeholder: #94a3b8;
+            --autofill-bg: #ffffff;
+            --autofill-text: #0f172a;
+
+            --icon-color: #64748b;
+            --icon-hover: #334155;
+
+            --accent: #16a34a;
+            --accent-strong: #22c55e;
+            --accent-gradient: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            --accent-text-on: #ffffff;
+            --accent-shadow: 0 8px 24px rgba(34, 197, 94, 0.28);
+            --accent-shadow-hover: 0 12px 28px rgba(34, 197, 94, 0.38);
+            --accent-ring: rgba(34, 197, 94, 0.15);
+
+            --shield-bg: rgba(34, 197, 94, 0.12);
+            --shield-border: rgba(34, 197, 94, 0.30);
+            --shield-shadow: 0 0 30px rgba(34, 197, 94, 0.15);
+
+            --alert-error-bg: rgba(239, 68, 68, 0.08);
+            --alert-error-border: rgba(239, 68, 68, 0.30);
+            --alert-error-text: #b91c1c;
+            --alert-error-icon: #dc2626;
+
+            --footer-border: rgba(15, 23, 42, 0.08);
+            --code-bg: rgba(34, 197, 94, 0.10);
+            --code-border: rgba(34, 197, 94, 0.25);
+            --code-text: #15803d;
+
+            --toggle-bg: rgba(255, 255, 255, 0.80);
+            --toggle-border: rgba(15, 23, 42, 0.10);
+            --toggle-hover-bg: rgba(255, 255, 255, 1.00);
+        }
+
+
+        /* =====================================================
+           BASE
+        ====================================================== */
 
         * {
             box-sizing: border-box;
@@ -45,99 +216,90 @@
 
             font-family:
                 Inter,
+                ui-sans-serif,
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
                 Arial,
                 sans-serif;
 
-            color: #e5e7eb;
+            color: var(--text-dim);
 
             background:
 
                 radial-gradient(
-                    circle at top center,
-                    rgba(255,255,255,0.08),
-                    transparent 28%
-                ),
-
-                radial-gradient(
                     circle at top left,
-                    rgba(34,197,94,0.055),
-                    transparent 32%
+                    var(--bg-grad-1),
+                    transparent 38%
                 ),
 
                 radial-gradient(
                     circle at bottom right,
-                    rgba(5,46,27,0.25),
+                    var(--bg-grad-2),
                     transparent 35%
                 ),
 
-                #050708;
+                var(--bg-base);
+
+            transition:
+                background-color 0.3s ease,
+                color 0.3s ease;
         }
 
 
         /* =====================================================
-           PAGE CONTAINER
-        ===================================================== */
+           BACKGROUND GLOW
+        ====================================================== */
 
-        .page {
+        .background-glow {
 
-            width: 100%;
+            position: fixed;
 
-            max-width: 560px;
+            width: 420px;
+            height: 420px;
 
-            margin: auto;
+            border-radius: 50%;
 
+            filter: blur(100px);
+
+            pointer-events: none;
+
+            z-index: 0;
+
+            transition: background 0.3s ease;
+        }
+
+        .glow-one {
+
+            top: -180px;
+            left: -150px;
+
+            background: var(--glow-1);
+        }
+
+        .glow-two {
+
+            right: -180px;
+            bottom: -180px;
+
+            background: var(--glow-2);
         }
 
 
         /* =====================================================
-           BRAND
-        ===================================================== */
+           THEME TOGGLE  (fixed top-right)
+        ====================================================== */
 
-        .brand {
+        .theme-toggle {
 
-            text-align: center;
+            position: fixed;
 
-            color: #4ade80;
+            top: 20px;
+            right: 20px;
 
-            font-size: 15px;
-
-            font-weight: 800;
-
-            letter-spacing: 0.16em;
-
-            text-transform: uppercase;
-
-            margin-bottom: 30px;
-        }
-
-
-        /* =====================================================
-           LOGIN CARD
-        ===================================================== */
-
-        .login-card {
-
-            width: 100%;
-
-            padding: 0 0 10px;
-
-            background:
-                transparent;
-
-        }
-
-
-        /* =====================================================
-           ICON BOX
-        ===================================================== */
-
-        .admin-icon {
-
-            width: 90px;
-
-            height: 90px;
-
-            margin: 0 auto 32px;
+            width: 44px;
+            height: 44px;
 
             display: flex;
 
@@ -145,105 +307,309 @@
 
             justify-content: center;
 
-            border-radius: 22px;
+            padding: 0;
 
-            background:
-                rgba(34,197,94,0.055);
+            background: var(--toggle-bg);
 
             border:
                 1px solid
-                rgba(34,197,94,0.28);
+                var(--toggle-border);
 
-            box-shadow:
-                0 0 35px
-                rgba(34,197,94,0.055);
+            border-radius: 12px;
 
+            color: var(--text-secondary);
+
+            cursor: pointer;
+
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+
+            transition:
+                background 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease,
+                transform 0.15s ease;
+
+            z-index: 10;
         }
 
-        .admin-icon svg {
+        .theme-toggle:hover {
 
-            width: 32px;
+            background: var(--toggle-hover-bg);
 
-            height: 32px;
+            color: var(--accent);
 
-            color: #e5e7eb;
+            border-color: var(--accent);
 
-            stroke-width: 1.8;
+            transform: translateY(-1px);
+        }
+
+        .theme-toggle i,
+        .theme-toggle svg {
+
+            width: 20px;
+            height: 20px;
+
+            display: block;
+
+            stroke-width: 2;
         }
 
 
         /* =====================================================
-           HEADING
-        ===================================================== */
+           PAGE SHELL
+        ====================================================== */
 
-        .title {
+        .page {
 
-            margin: 0;
+            position: relative;
 
-            text-align: center;
+            z-index: 1;
 
-            color: #f8fafc;
+            width: 100%;
 
-            font-size: 40px;
+            max-width: 460px;
 
-            line-height: 1.15;
-
-            font-weight: 800;
-
-            letter-spacing: -0.02em;
+            margin: auto;
         }
 
 
-        .subtitle {
+        /* =====================================================
+           BRAND HEADER
+        ====================================================== */
 
-            margin: 14px 0 38px;
+        .brand-header {
 
             text-align: center;
 
-            color: #9ca3af;
+            margin-bottom: 22px;
+        }
 
-            font-size: 17px;
+        .brand-eyebrow {
+
+            color: var(--accent);
+
+            font-size: 11px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.18em;
+
+            text-transform: uppercase;
+        }
+
+        .brand-name {
+
+            margin-top: 6px;
+
+            color: var(--text-secondary);
+
+            font-size: 13px;
+
+            font-weight: 600;
+        }
+
+
+        /* =====================================================
+           GLASS CARD
+        ====================================================== */
+
+        .glass-card {
+
+            position: relative;
+
+            overflow: hidden;
+
+            padding: 36px 32px 30px;
+
+            background: var(--card-bg);
+
+            border:
+                1px solid
+                var(--card-border);
+
+            border-radius: 22px;
+
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+
+            box-shadow: var(--card-shadow);
+
+            transition:
+                background 0.3s ease,
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
+        }
+
+        .glass-card::before {
+
+            content: "";
+
+            position: absolute;
+
+            width: 180px;
+            height: 180px;
+
+            border-radius: 50%;
+
+            background: var(--card-glow);
+
+            filter: blur(45px);
+
+            top: -80px;
+            right: -60px;
+
+            pointer-events: none;
+
+            transition: background 0.3s ease;
+        }
+
+
+        /* =====================================================
+           CARD HEADER
+        ====================================================== */
+
+        .card-header {
+
+            position: relative;
+
+            z-index: 1;
+
+            text-align: center;
+
+            margin-bottom: 28px;
+        }
+
+        .shield-badge {
+
+            width: 58px;
+            height: 58px;
+
+            margin: 0 auto 16px;
+
+            border-radius: 16px;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            background: var(--shield-bg);
+
+            border:
+                1px solid
+                var(--shield-border);
+
+            box-shadow: var(--shield-shadow);
+
+            color: var(--accent);
+
+            transition:
+                background 0.3s ease,
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
+        }
+
+        .shield-badge i,
+        .shield-badge svg {
+
+            width: 28px;
+            height: 28px;
+
+            display: block;
+
+            color: var(--accent);
+        }
+
+        .card-title {
+
+            margin: 0;
+
+            color: var(--text-primary);
+
+            font-size: 28px;
+
+            font-weight: 800;
+
+            line-height: 1.2;
+        }
+
+        .card-subtitle {
+
+            margin: 8px 0 0;
+
+            color: var(--text-secondary);
+
+            font-size: 13.5px;
 
             line-height: 1.6;
         }
 
 
         /* =====================================================
-           ERROR
-        ===================================================== */
+           ERROR ALERT
+        ====================================================== */
 
-        .error {
+        .alert-error {
 
-            margin-bottom: 24px;
+            position: relative;
+
+            z-index: 1;
+
+            display: flex;
+
+            align-items: flex-start;
+
+            gap: 10px;
+
+            margin-bottom: 20px;
 
             padding: 12px 14px;
 
-            border-radius: 11px;
+            border-radius: 12px;
 
-            background:
-                rgba(239,68,68,0.08);
+            background: var(--alert-error-bg);
 
             border:
                 1px solid
-                rgba(239,68,68,0.25);
+                var(--alert-error-border);
 
-            color: #fca5a5;
+            color: var(--alert-error-text);
 
-            text-align: center;
+            font-size: 13px;
 
-            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .alert-error i,
+        .alert-error svg {
+
+            width: 17px;
+            height: 17px;
+
+            flex-shrink: 0;
+
+            margin-top: 1px;
+
+            color: var(--alert-error-icon);
+
+            display: block;
         }
 
 
         /* =====================================================
            FORM
-        ===================================================== */
+        ====================================================== */
 
         .form-group {
 
-            margin-bottom: 25px;
-        }
+            position: relative;
 
+            z-index: 1;
+
+            margin-bottom: 18px;
+        }
 
         .form-label {
 
@@ -251,33 +617,27 @@
 
             align-items: center;
 
-            gap: 9px;
+            gap: 8px;
 
-            margin-bottom: 9px;
+            margin-bottom: 8px;
 
-            color: #e5e7eb;
+            color: var(--text-dim);
 
-            font-size: 16px;
+            font-size: 13px;
 
             font-weight: 700;
         }
 
-
+        .form-label i,
         .form-label svg {
 
-            width: 22px;
+            width: 16px;
+            height: 16px;
 
-            height: 22px;
+            display: block;
 
-            color: #d1d5db;
-
-            stroke-width: 2;
+            color: var(--accent);
         }
-
-
-        /* =====================================================
-           INPUT
-        ===================================================== */
 
         .input-wrapper {
 
@@ -286,84 +646,15 @@
             width: 100%;
         }
 
+        .input-icon {
 
-        .input-wrapper svg {
+            position: absolute;
 
-            display: none;
-        }
+            left: 14px;
 
+            top: 50%;
 
-        input {
-
-            width: 100%;
-
-            height: 64px;
-
-            padding:
-                0 17px;
-
-            border-radius: 14px;
-
-            border:
-                1px solid
-                #334155;
-
-            background:
-                rgba(2,6,23,0.72);
-
-            color: #f8fafc;
-
-            outline: none;
-
-            font-size: 17px;
-
-            transition:
-                border-color 0.2s ease,
-                box-shadow 0.2s ease,
-                background 0.2s ease;
-        }
-
-
-        input::placeholder {
-
-            color: #9ca3af;
-
-            opacity: 1;
-        }
-
-
-        input:hover {
-
-            border-color:
-                #475569;
-        }
-
-
-        input:focus {
-
-            border-color:
-                rgba(74,222,128,0.55);
-
-            background:
-                rgba(2,6,23,0.9);
-
-            box-shadow:
-                0 0 0 3px
-                rgba(34,197,94,0.08);
-        }
-
-
-        /* =====================================================
-           LOGIN BUTTON
-        ===================================================== */
-
-        .login-button {
-
-            width: 100%;
-
-            height: 66px;
-
-            margin-top: 3px;
+            transform: translateY(-50%);
 
             display: flex;
 
@@ -371,76 +662,181 @@
 
             justify-content: center;
 
-            gap: 11px;
+            pointer-events: none;
 
-            border: none;
-
-            border-radius: 14px;
-
-            background:
-                #22c55e;
-
-            color: #020617;
-
-            font-size: 17px;
-
-            font-weight: 800;
-
-            cursor: pointer;
-
-            transition:
-                transform 0.2s ease,
-                background 0.2s ease,
-                box-shadow 0.2s ease;
+            z-index: 2;
         }
 
+        .input-icon i,
+        .input-icon svg {
 
-        .login-button svg {
+            width: 17px;
+            height: 17px;
 
-            width: 23px;
+            display: block;
 
-            height: 23px;
-
-            stroke-width: 2.5;
-        }
-
-
-        .login-button:hover {
-
-            background:
-                #16a34a;
-
-            transform:
-                translateY(-1px);
-
-            box-shadow:
-                0 10px 28px
-                rgba(34,197,94,0.18);
-        }
-
-
-        .login-button:active {
-
-            transform:
-                translateY(0);
+            color: var(--icon-color);
         }
 
 
         /* =====================================================
-           FOOTER
-        ===================================================== */
+           INPUT (class selector — beats Tailwind Preflight)
+        ====================================================== */
 
-        .footer {
+        .form-input {
 
-            margin-top: 32px;
+            display: block;
 
-            padding-top: 23px;
+            width: 100%;
 
-            border-top:
+            height: 48px;
+
+            margin: 0;
+
+            padding: 0 46px 0 42px;
+
+            border:
                 1px solid
-                rgba(255,255,255,0.08);
+                var(--input-border);
+
+            border-radius: 12px;
+
+            background: var(--input-bg);
+
+            color: var(--input-text);
+
+            font-family: inherit;
+
+            font-size: 14px;
+
+            font-weight: 500;
+
+            line-height: 1.4;
+
+            outline: none;
+
+            box-shadow: none;
+
+            transition:
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                background 0.2s ease,
+                color 0.2s ease;
+        }
+
+        .form-input::placeholder {
+
+            color: var(--input-placeholder);
+
+            opacity: 1;
+        }
+
+        .form-input:hover {
+
+            border-color: var(--input-border-hover);
+        }
+
+        .form-input:focus {
+
+            border-color: var(--accent-strong);
+
+            background: var(--input-bg-focus);
+
+            box-shadow:
+                0 0 0 4px var(--accent-ring);
+        }
+
+        .form-input:-webkit-autofill,
+        .form-input:-webkit-autofill:hover,
+        .form-input:-webkit-autofill:focus {
+
+            -webkit-text-fill-color: var(--autofill-text);
+
+            -webkit-box-shadow:
+                0 0 0 1000px var(--autofill-bg) inset;
+
+            transition:
+                background-color 9999s ease-out 0s;
+
+            caret-color: var(--autofill-text);
+        }
+
+
+        /* =====================================================
+           PASSWORD TOGGLE
+        ====================================================== */
+
+        .toggle-password {
+
+            position: absolute;
+
+            right: 10px;
+
+            top: 50%;
+
+            transform: translateY(-50%);
+
+            width: 34px;
+            height: 34px;
+
+            padding: 0;
 
             display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            background: transparent;
+
+            border: none;
+
+            border-radius: 8px;
+
+            color: var(--icon-color);
+
+            cursor: pointer;
+
+            transition:
+                color 0.2s ease,
+                background 0.2s ease;
+
+            z-index: 2;
+        }
+
+        .toggle-password:hover {
+
+            color: var(--icon-hover);
+
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        [data-theme="light"] .toggle-password:hover {
+
+            background: rgba(15, 23, 42, 0.06);
+        }
+
+        .toggle-password i,
+        .toggle-password svg {
+
+            width: 17px;
+            height: 17px;
+
+            display: block;
+        }
+
+
+        /* =====================================================
+           SUBMIT BUTTON
+        ====================================================== */
+
+        .submit-btn {
+
+            position: relative;
+
+            z-index: 1;
+
+            display: inline-flex;
 
             align-items: center;
 
@@ -448,122 +844,198 @@
 
             gap: 9px;
 
-            color: #64748b;
+            width: 100%;
 
-            font-size: 14px;
+            height: 50px;
+
+            margin: 6px 0 0;
+
+            padding: 0 20px;
+
+            border: none;
+
+            border-radius: 12px;
+
+            background: var(--accent-gradient);
+
+            color: var(--accent-text-on);
+
+            font-family: inherit;
+
+            font-size: 14.5px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.01em;
+
+            cursor: pointer;
+
+            box-shadow: var(--accent-shadow);
+
+            transition:
+                transform 0.15s ease,
+                box-shadow 0.2s ease,
+                filter 0.2s ease;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+
+            transform: translateY(-1px);
+
+            box-shadow: var(--accent-shadow-hover);
+
+            filter: brightness(1.04);
+        }
+
+        .submit-btn:active:not(:disabled) {
+
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+
+            opacity: 0.75;
+
+            cursor: not-allowed;
+        }
+
+        .submit-btn i,
+        .submit-btn svg {
+
+            width: 18px;
+            height: 18px;
+
+            display: block;
         }
 
 
-        .footer svg {
+        /* =====================================================
+           CARD FOOTER
+        ====================================================== */
 
-            width: 24px;
+        .card-footer {
 
-            height: 24px;
+            position: relative;
 
-            color: #64748b;
+            z-index: 1;
 
-            stroke-width: 1.8;
+            margin-top: 22px;
+
+            padding-top: 18px;
+
+            border-top:
+                1px solid
+                var(--footer-border);
+
+            display: flex;
+
+            flex-direction: column;
+
+            align-items: center;
+
+            gap: 12px;
+        }
+
+        .back-home {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 7px;
+
+            color: var(--text-secondary);
+
+            font-size: 12.5px;
+
+            font-weight: 600;
+
+            text-decoration: none;
+
+            transition: color 0.2s ease;
+        }
+
+        .back-home:hover {
+
+            color: var(--accent);
+        }
+
+        .back-home i,
+        .back-home svg {
+
+            width: 14px;
+            height: 14px;
+
+            display: block;
+        }
+
+        .demo-note {
+
+            margin: 0;
+
+            color: var(--text-muted);
+
+            font-size: 11.5px;
+
+            line-height: 1.5;
+
+            text-align: center;
+        }
+
+        .demo-note code {
+
+            color: var(--code-text);
+
+            background: var(--code-bg);
+
+            border:
+                1px solid
+                var(--code-border);
+
+            padding: 1px 6px;
+
+            border-radius: 5px;
+
+            font-family:
+                ui-monospace,
+                SFMono-Regular,
+                Menlo,
+                monospace;
+
+            font-size: 11px;
         }
 
 
         /* =====================================================
            MOBILE
-        ===================================================== */
+        ====================================================== */
 
-        @media (max-width: 640px) {
-
-            body {
-
-                padding:
-                    24px 20px;
-            }
-
-
-            .brand {
-
-                font-size: 13px;
-
-                margin-bottom: 27px;
-            }
-
-
-            .admin-icon {
-
-                width: 88px;
-
-                height: 88px;
-
-                margin-bottom: 28px;
-            }
-
-
-            .title {
-
-                font-size: 36px;
-            }
-
-
-            .subtitle {
-
-                font-size: 16px;
-
-                margin-top: 12px;
-
-                margin-bottom: 32px;
-            }
-
-
-            .form-group {
-
-                margin-bottom: 22px;
-            }
-
-
-            input {
-
-                height: 62px;
-
-                font-size: 16px;
-            }
-
-
-            .login-button {
-
-                height: 64px;
-
-                font-size: 16px;
-            }
-        }
-
-
-        @media (max-width: 420px) {
+        @media (max-width: 480px) {
 
             body {
 
-                padding:
-                    20px 16px;
+                padding: 16px;
             }
 
+            .glass-card {
 
-            .title {
+                padding: 28px 20px 24px;
 
-                font-size: 32px;
+                border-radius: 18px;
             }
 
+            .card-title {
 
-            .admin-icon {
-
-                width: 82px;
-
-                height: 82px;
-
-                border-radius: 20px;
+                font-size: 24px;
             }
 
+            .theme-toggle {
 
-            .subtitle {
+                top: 12px;
+                right: 12px;
 
-                margin-bottom: 28px;
+                width: 40px;
+                height: 40px;
             }
         }
 
@@ -574,196 +1046,380 @@
 
 <body>
 
-<div class="page">
+    <div class="background-glow glow-one"></div>
 
-    <!-- =====================================================
-         BRAND
-    ====================================================== -->
-
-    <div class="brand">
-        AI Video Study Assistant
-    </div>
+    <div class="background-glow glow-two"></div>
 
 
     <!-- =====================================================
-         LOGIN
+         THEME TOGGLE  (fixed top-right)
     ====================================================== -->
 
-    <div class="login-card">
+    <button
+        type="button"
+        id="theme-toggle"
+        class="theme-toggle"
+        aria-label="Toggle light / dark theme"
+        title="Toggle theme"
+    >
+
+        <i data-lucide="sun"></i>
+
+    </button>
 
 
-        <!-- ADMIN ICON -->
+    <main class="page">
 
-        <div class="admin-icon">
+        <!-- =================================================
+             BRAND HEADER
+        ================================================= -->
 
-            <i
-                data-lucide="shield-check"
-            ></i>
+        <div class="brand-header">
+
+            <div class="brand-eyebrow">
+                AI Video Study Assistant
+            </div>
+
+            <div class="brand-name">
+                Administration Panel
+            </div>
 
         </div>
 
 
-        <!-- TITLE -->
-
-        <h1 class="title">
-            Admin Login
-        </h1>
-
-
-        <!-- SUBTITLE -->
-
-        <p class="subtitle">
-            Secure access to the quiz management dashboard.
-        </p>
-
-
-        <!-- ERROR -->
-
-        {% if error %}
-
-            <div class="error">
-
-                {{ error }}
-
-            </div>
-
-        {% endif %}
-
-
         <!-- =================================================
-             LOGIN FORM
-        ================================================== -->
+             LOGIN CARD
+        ================================================= -->
 
-        <form
-            method="POST"
-            action="{{ url_for('admin_login') }}"
-        >
+        <section class="glass-card">
 
+            <div class="card-header">
 
-            <!-- USERNAME -->
+                <div class="shield-badge">
 
-            <div class="form-group">
-
-                <label
-                    for="username"
-                    class="form-label"
-                >
-
-                    <i
-                        data-lucide="user"
-                    ></i>
-
-                    <span>
-                        Username
-                    </span>
-
-                </label>
-
-
-                <div class="input-wrapper">
-
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        placeholder="Enter admin username"
-                        required
-                        autocomplete="username"
-                    >
+                    <i data-lucide="shield-check"></i>
 
                 </div>
+
+                <h1 class="card-title">
+                    Admin Login
+                </h1>
+
+                <p class="card-subtitle">
+                    Secure access to the quiz management dashboard.
+                </p>
 
             </div>
 
 
-            <!-- PASSWORD -->
+            <!-- ERROR ALERT -->
 
-            <div class="form-group">
+            {% if error %}
 
-                <label
-                    for="password"
-                    class="form-label"
-                >
+                <div class="alert-error" role="alert">
 
-                    <i
-                        data-lucide="lock"
-                    ></i>
+                    <i data-lucide="alert-circle"></i>
 
                     <span>
-                        Password
+                        {{ error }}
                     </span>
-
-                </label>
-
-
-                <div class="input-wrapper">
-
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Enter admin password"
-                        required
-                        autocomplete="current-password"
-                    >
 
                 </div>
 
-            </div>
+            {% endif %}
 
 
-            <!-- LOGIN BUTTON -->
+            <!-- LOGIN FORM -->
 
-            <button
-                type="submit"
-                class="login-button"
+            <form
+                method="POST"
+                action="{{ url_for('admin_login') }}"
+                id="admin-login-form"
+                novalidate
             >
 
-                <i
-                    data-lucide="log-in"
-                ></i>
+                <!-- USERNAME -->
 
-                <span>
-                    Sign In to Dashboard
-                </span>
+                <div class="form-group">
 
-            </button>
+                    <label
+                        for="username"
+                        class="form-label"
+                    >
+
+                        <i data-lucide="user"></i>
+
+                        Username
+
+                    </label>
+
+                    <div class="input-wrapper">
+
+                        <span class="input-icon">
+
+                            <i data-lucide="user"></i>
+
+                        </span>
+
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            class="form-input"
+                            placeholder="Enter admin username"
+                            autocomplete="username"
+                            autocapitalize="none"
+                            spellcheck="false"
+                            required
+                            autofocus
+                        >
+
+                    </div>
+
+                </div>
 
 
-        </form>
+                <!-- PASSWORD -->
+
+                <div class="form-group">
+
+                    <label
+                        for="password"
+                        class="form-label"
+                    >
+
+                        <i data-lucide="lock"></i>
+
+                        Password
+
+                    </label>
+
+                    <div class="input-wrapper">
+
+                        <span class="input-icon">
+
+                            <i data-lucide="lock"></i>
+
+                        </span>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="form-input"
+                            placeholder="Enter admin password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            id="toggle-password"
+                            class="toggle-password"
+                            aria-label="Show password"
+                            title="Show password"
+                        >
+
+                            <i data-lucide="eye"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
 
 
-        <!-- =================================================
-             FOOTER
-        ================================================== -->
+                <!-- SUBMIT -->
 
-        <div class="footer">
+                <button
+                    type="submit"
+                    id="submit-btn"
+                    class="submit-btn"
+                >
 
-            <i
-                data-lucide="shield"
-            ></i>
+                    <i data-lucide="log-in"></i>
 
-            <span>
-                Admin access only
-            </span>
+                    <span id="submit-label">
+                        Sign In to Dashboard
+                    </span>
 
-        </div>
+                </button>
 
-
-    </div>
-
-</div>
+            </form>
 
 
-<!-- =====================================================
-     LUCIDE
-====================================================== -->
+            <!-- CARD FOOTER -->
 
-<script>
+            <div class="card-footer">
 
-    lucide.createIcons();
+                <a
+                    href="{{ url_for('home') }}"
+                    class="back-home"
+                >
 
-</script>
+                    <i data-lucide="arrow-left"></i>
+
+                    Back to Study Assistant
+
+                </a>
+
+                <p class="demo-note">
+                    Default demo credentials:
+                    <code>admin</code> /
+                    <code>admin123</code>
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =====================================================
+         SCRIPTS
+    ====================================================== -->
+
+    <script>
+
+        lucide.createIcons();
+
+
+        /* =====================================================
+           THEME TOGGLE
+        ====================================================== */
+
+        (function () {
+
+            var toggleBtn =
+                document.getElementById("theme-toggle");
+
+            function currentTheme() {
+
+                return (
+                    document.documentElement.getAttribute(
+                        "data-theme"
+                    ) || "dark"
+                );
+            }
+
+            function paintIcon(theme) {
+
+                // In dark mode → show sun (click to go light)
+                // In light mode → show moon (click to go dark)
+
+                toggleBtn.innerHTML =
+                    theme === "dark"
+                        ? '<i data-lucide="sun"></i>'
+                        : '<i data-lucide="moon"></i>';
+
+                lucide.createIcons();
+            }
+
+            // Initial icon
+            paintIcon(currentTheme());
+
+            toggleBtn.addEventListener("click", function () {
+
+                var next =
+                    currentTheme() === "dark"
+                        ? "light"
+                        : "dark";
+
+                document.documentElement.setAttribute(
+                    "data-theme",
+                    next
+                );
+
+                try {
+
+                    localStorage.setItem("theme", next);
+
+                } catch (e) {
+                    /* localStorage may be blocked — ignore */
+                }
+
+                paintIcon(next);
+            });
+
+        })();
+
+
+        /* =====================================================
+           PASSWORD VISIBILITY TOGGLE
+        ====================================================== */
+
+        const passwordInput =
+            document.getElementById("password");
+
+        const toggleBtn =
+            document.getElementById("toggle-password");
+
+        toggleBtn.addEventListener("click", function () {
+
+            const isHidden =
+                passwordInput.type === "password";
+
+            passwordInput.type =
+                isHidden ? "text" : "password";
+
+            toggleBtn.setAttribute(
+                "aria-label",
+                isHidden ? "Hide password" : "Show password"
+            );
+
+            toggleBtn.setAttribute(
+                "title",
+                isHidden ? "Hide password" : "Show password"
+            );
+
+            toggleBtn.innerHTML =
+                isHidden
+                    ? '<i data-lucide="eye-off"></i>'
+                    : '<i data-lucide="eye"></i>';
+
+            lucide.createIcons();
+
+            passwordInput.focus();
+        });
+
+
+        /* =====================================================
+           CLIENT-SIDE REQUIRED CHECK + LOADING STATE
+        ====================================================== */
+
+        const form =
+            document.getElementById("admin-login-form");
+
+        const submitBtn =
+            document.getElementById("submit-btn");
+
+        const submitLabel =
+            document.getElementById("submit-label");
+
+        form.addEventListener("submit", function (event) {
+
+            const username =
+                document.getElementById("username")
+                    .value.trim();
+
+            const password =
+                passwordInput.value;
+
+            if (!username || !password) {
+
+                event.preventDefault();
+
+                return;
+            }
+
+            submitBtn.disabled = true;
+
+            submitLabel.textContent = "Signing in...";
+
+        });
+
+    </script>
 
 </body>
 

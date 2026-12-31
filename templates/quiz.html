@@ -12,6 +12,9 @@
 
     <title>AI Video Study Assistant - Quiz</title>
 
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+
     <script src="https://cdn.tailwindcss.com"></script>
 
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -1222,12 +1225,6 @@
 
                             <!-- =================================================
                                  OPTIONS
-
-                                 IMPORTANT:
-                                 value="{{ option }}" is intentional.
-
-                                 app.py compares the submitted answer
-                                 with the actual answer text.
                             ================================================== -->
 
                             <div class="options-container">
@@ -1456,12 +1453,6 @@
 
     /* =========================================================
        STORAGE KEY
-       
-       A unique key is generated for this quiz page.
-
-       We use the number of questions so that the browser does
-       not accidentally restore answers from a completely
-       different quiz with a different number of questions.
     ========================================================== */
 
     const quizStorageKey =
@@ -1576,13 +1567,6 @@
 
     /* =========================================================
        RESTORE ANSWERS
-       
-       IMPORTANT:
-       This function runs only when the page loads.
-       
-       It does NOT run while scrolling.
-       It does NOT rebuild the quiz.
-       It does NOT replace the radio buttons.
     ========================================================== */
 
     function restoreAnswers() {
@@ -1816,14 +1800,6 @@
 
     /* =========================================================
        RADIO CHANGE EVENT
-       
-       When the user selects an option:
-       
-       1. Save it
-       2. Update the selected styling
-       3. Update progress
-       
-       Nothing is reloaded.
     ========================================================== */
 
     document.addEventListener(
@@ -1920,9 +1896,6 @@
 
     /* =========================================================
        FORM SUBMISSION
-       
-       Make sure the latest selected answers are saved before
-       Flask receives the POST request.
     ========================================================== */
 
     const quizForm =
@@ -1947,8 +1920,6 @@
 
     /* =========================================================
        PAGE LOAD
-       
-       Restore answers only once.
     ========================================================== */
 
     document.addEventListener(
@@ -1963,10 +1934,6 @@
 
     /* =========================================================
        INITIALIZATION FALLBACK
-       
-       Because this script is at the bottom of the page,
-       DOM elements already exist. This also handles cases
-       where DOMContentLoaded has already fired.
     ========================================================== */
 
     if (

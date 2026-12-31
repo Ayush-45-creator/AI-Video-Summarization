@@ -12,6 +12,8 @@
 
     <title>Processing | AI Video Study Assistant</title>
 
+    <link rel="icon" href="data:,">
+
     <script src="https://cdn.tailwindcss.com"></script>
 
 </head>
@@ -278,6 +280,33 @@
                            transition"
                 >
                     View Study Report
+                </a>
+
+            </div>
+
+
+            <!-- =================================================
+                 ERROR ACTION BUTTON (Phase-4b Module 6)
+            ================================================== -->
+
+            <div
+                id="error-button-container"
+                class="hidden mt-6 text-center"
+            >
+
+                <a
+                    href="{{ url_for('home') }}"
+                    class="inline-flex items-center justify-center
+                           px-6 py-3
+                           rounded-xl
+                           bg-white/10
+                           hover:bg-white/20
+                           text-white
+                           font-semibold
+                           transition
+                           border border-white/15"
+                >
+                    ← Back to Home / Try Another Video
                 </a>
 
             </div>
@@ -1022,6 +1051,12 @@ function handleProcessingComplete(
 
 /* ============================================================
    PROCESSING ERROR
+   ============================================================
+   Phase-4b Module 6:
+   - Show the real error from data.error (not the generic
+     "Processing failed." message)
+   - Show a "Back to Home" action button so the user is
+     not stuck
 ============================================================ */
 
 function handleProcessingError(
@@ -1058,11 +1093,16 @@ function handleProcessingError(
         "Processing Failed";
 
 
+    const errorDetail =
+        data.error ||
+        data.message ||
+        "Something went wrong while processing your video.";
+
+
     document.getElementById(
         "status-message"
     ).innerText =
-        data.message ||
-        "Something went wrong while processing your video.";
+        errorDetail;
 
 
     updateNotificationUI(
@@ -1070,6 +1110,23 @@ function handleProcessingError(
         "The video could not be processed. Return to this tab to see the error.",
         "❌"
     );
+
+
+    /* Show "Back to Home / Try Another Video" button */
+
+    const errorBtnContainer =
+        document.getElementById(
+            "error-button-container"
+        );
+
+
+    if (errorBtnContainer) {
+
+        errorBtnContainer.classList.remove(
+            "hidden"
+        );
+
+    }
 
 }
 

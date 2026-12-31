@@ -134,6 +134,16 @@ os.makedirs(
 
 
 # ============================================================
+# ALLOWED UPLOAD EXTENSIONS (Phase-4b Module 6)
+# ============================================================
+
+ALLOWED_VIDEO_EXTENSIONS = {
+    ".mp4", ".mov", ".avi", ".mkv", ".webm",
+    ".m4v", ".wmv", ".flv", ".mpeg", ".mpg", ".3gp",
+}
+
+
+# ============================================================
 # NOTE (PHASE 4 - MULTI-USER ISOLATION)
 # ============================================================
 # Global latest_* variables were REMOVED to support
@@ -886,6 +896,49 @@ def process_video():
         )
 
 
+    # ========================================================
+    # Phase-4b Module 6 — validate file extension
+    # ========================================================
+
+    extension_check = os.path.splitext(
+        file.filename
+    )[1].lower()
+
+    if extension_check not in ALLOWED_VIDEO_EXTENSIONS:
+
+        return render_template(
+            "result.html",
+
+            job_id=None,
+
+            source="Local Video",
+
+            transcript=(
+                "Unsupported file type: '"
+                + (extension_check or "unknown")
+                + "'. Please upload a video file "
+                "(MP4, MOV, AVI, MKV, WEBM, M4V, "
+                "WMV, FLV, MPEG, MPG, 3GP)."
+            ),
+
+            cleaned_text="",
+
+            summary="",
+
+            key_points=[],
+
+            topics=[],
+
+            study_notes={},
+
+            quiz=[],
+
+            statistics={},
+
+            quiz_available=False
+        )
+
+
     try:
 
         # ====================================================
@@ -1143,6 +1196,49 @@ def process_youtube():
 
             transcript=(
                 "Please enter a YouTube URL."
+            ),
+
+            cleaned_text="",
+
+            summary="",
+
+            key_points=[],
+
+            topics=[],
+
+            study_notes={},
+
+            quiz=[],
+
+            statistics={},
+
+            quiz_available=False
+        )
+
+
+    # ========================================================
+    # Phase-4b Module 6 — validate YouTube URL
+    # ========================================================
+
+    lower_url = url.lower()
+
+    if (
+        "youtube.com" not in lower_url
+        and "youtu.be" not in lower_url
+    ):
+
+        return render_template(
+            "result.html",
+
+            job_id=None,
+
+            source="YouTube",
+
+            transcript=(
+                "Please enter a valid YouTube URL "
+                "(for example, "
+                "https://www.youtube.com/watch?v=... "
+                "or https://youtu.be/...)."
             ),
 
             cleaned_text="",
@@ -2327,6 +2423,21 @@ def download_word(job_id):
         )
 
 
+        # ----------------------------------------------------
+        # Phase-4b Module 6 — verify file exists & non-empty
+        # ----------------------------------------------------
+
+        if (
+            not os.path.exists(file_path)
+            or os.path.getsize(file_path) == 0
+        ):
+
+            return (
+                "The generated Word file is empty "
+                "or missing. Please try again."
+            ), 500
+
+
         return send_file(
 
             file_path,
@@ -2983,6 +3094,21 @@ def download_pdf(job_id):
         )
 
 
+        # ----------------------------------------------------
+        # Phase-4b Module 6 — verify file exists & non-empty
+        # ----------------------------------------------------
+
+        if (
+            not os.path.exists(file_path)
+            or os.path.getsize(file_path) == 0
+        ):
+
+            return (
+                "The generated PDF file is empty "
+                "or missing. Please try again."
+            ), 500
+
+
         return send_file(
 
             file_path,
@@ -3290,7 +3416,19 @@ def processing_jobs_debug():
 
 
 # ============================================================
-# ERROR HANDLER
+# FAVICON ROUTE (Phase-4b Module 6)
+# ============================================================
+# Stops 404 noise from browsers requesting /favicon.ico
+# ============================================================
+
+@app.route("/favicon.ico")
+def favicon():
+
+    return ("", 204)
+
+
+# ============================================================
+# ERROR HANDLERS  (Phase-4b Module 6)
 # ============================================================
 
 @app.errorhandler(
@@ -3302,6 +3440,69 @@ def request_entity_too_large(error):
         "The uploaded video is too large. "
         "Maximum allowed size is 1 GB.",
         413
+    )
+
+
+@app.errorhandler(404)
+def page_not_found(error):
+
+    return (
+        "<!DOCTYPE html>"
+        "<html><head><meta charset='UTF-8'>"
+        "<title>Page Not Found | AI Video Study Assistant</title>"
+        "<style>"
+        "body{background:#010101;color:#e5e7eb;"
+        "font-family:Inter,Arial,sans-serif;"
+        "display:flex;align-items:center;justify-content:center;"
+        "min-height:100vh;margin:0;padding:24px;}"
+        ".card{max-width:460px;padding:32px;border-radius:20px;"
+        "background:rgba(255,255,255,0.04);"
+        "border:1px solid rgba(255,255,255,0.1);"
+        "text-align:center;box-shadow:0 18px 50px rgba(0,0,0,0.45);}"
+        "h1{color:#f8fafc;font-size:24px;margin:0 0 12px;}"
+        "p{color:#94a3b8;line-height:1.6;margin:0 0 22px;}"
+        "a{display:inline-block;padding:12px 22px;"
+        "border-radius:10px;background:#22c55e;color:#020617;"
+        "font-weight:800;text-decoration:none;}"
+        "</style></head><body>"
+        "<div class='card'>"
+        "<h1>Page Not Found</h1>"
+        "<p>The page you are looking for does not exist.</p>"
+        "<a href='/'>Return to Home</a>"
+        "</div></body></html>",
+        404
+    )
+
+
+@app.errorhandler(500)
+def internal_server_error(error):
+
+    return (
+        "<!DOCTYPE html>"
+        "<html><head><meta charset='UTF-8'>"
+        "<title>Server Error | AI Video Study Assistant</title>"
+        "<style>"
+        "body{background:#010101;color:#e5e7eb;"
+        "font-family:Inter,Arial,sans-serif;"
+        "display:flex;align-items:center;justify-content:center;"
+        "min-height:100vh;margin:0;padding:24px;}"
+        ".card{max-width:460px;padding:32px;border-radius:20px;"
+        "background:rgba(255,255,255,0.04);"
+        "border:1px solid rgba(255,255,255,0.1);"
+        "text-align:center;box-shadow:0 18px 50px rgba(0,0,0,0.45);}"
+        "h1{color:#f87171;font-size:24px;margin:0 0 12px;}"
+        "p{color:#94a3b8;line-height:1.6;margin:0 0 22px;}"
+        "a{display:inline-block;padding:12px 22px;"
+        "border-radius:10px;background:#22c55e;color:#020617;"
+        "font-weight:800;text-decoration:none;}"
+        "</style></head><body>"
+        "<div class='card'>"
+        "<h1>Something went wrong</h1>"
+        "<p>An unexpected error occurred on the server. "
+        "Your uploaded video and previous results are safe.</p>"
+        "<a href='/'>Return to Home</a>"
+        "</div></body></html>",
+        500
     )
 
 

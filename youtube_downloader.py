@@ -29,6 +29,111 @@ os.makedirs(
 
 
 # ============================================================
+# FRIENDLY ERROR MAPPING (Phase-4b Module 6)
+# ============================================================
+# Maps raw yt-dlp / network errors to human-readable
+# messages so the UI shows understandable text instead of
+# technical strings like "HTTP Error 403: Forbidden".
+# ============================================================
+
+def _friendly_youtube_error(error):
+    """
+    Return a user-friendly message for a given yt-dlp error.
+    Technical details remain in the console log.
+    """
+
+    message = str(error).lower()
+
+    # 403 / forbidden — YouTube blocking the download
+    if (
+        "403" in message
+        or "forbidden" in message
+        or "unable to download video data" in message
+    ):
+        return (
+            "YouTube blocked the download for this video. "
+            "This often happens with age-restricted, "
+            "region-locked, or protected videos. Try a "
+            "different link, or update yt-dlp with: "
+            "pip install --upgrade yt-dlp"
+        )
+
+    if "private video" in message:
+        return (
+            "This YouTube video is private and cannot be "
+            "accessed."
+        )
+
+    if (
+        "sign in to confirm your age" in message
+        or "age-restricted" in message
+        or "age restricted" in message
+    ):
+        return (
+            "This video is age-restricted and cannot be "
+            "downloaded automatically."
+        )
+
+    if (
+        "video unavailable" in message
+        or "has been removed" in message
+        or "not available" in message
+        or "no longer available" in message
+    ):
+        return (
+            "This YouTube video is unavailable or has been "
+            "removed."
+        )
+
+    if (
+        "unsupported url" in message
+        or "is not a valid url" in message
+    ):
+        return "Please enter a valid YouTube video URL."
+
+    if (
+        "timed out" in message
+        or "timeout" in message
+        or "connection" in message
+        or "network" in message
+    ):
+        return (
+            "Network error while contacting YouTube. Check "
+            "your internet connection and try again."
+        )
+
+    if (
+        "live stream" in message
+        or "premieres" in message
+        or "is live" in message
+    ):
+        return (
+            "Live streams and premieres cannot be downloaded "
+            "until they end."
+        )
+
+    if (
+        "members only" in message
+        or "join this channel" in message
+    ):
+        return (
+            "This video is available only to channel members "
+            "and cannot be downloaded."
+        )
+
+    if "copyright" in message:
+        return (
+            "This video is unavailable due to a copyright "
+            "claim."
+        )
+
+    return (
+        "Could not download this YouTube video. "
+        "Please check the link and try again."
+    )
+
+
+# ============================================================
 # DOWNLOAD YOUTUBE AUDIO ONLY
 # ============================================================
 
@@ -193,6 +298,9 @@ def download_youtube_audio(url):
     # ========================================================
     # ERROR
     # ========================================================
+    # Phase-4b Module 6 — log technical error to console,
+    # raise a friendly message to the user.
+    # ========================================================
 
     except Exception as e:
 
@@ -210,5 +318,5 @@ def download_youtube_audio(url):
         print()
 
         raise Exception(
-            f"YouTube audio download failed: {str(e)}"
+            _friendly_youtube_error(e)
         )

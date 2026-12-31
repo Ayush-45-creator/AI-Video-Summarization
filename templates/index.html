@@ -7,6 +7,8 @@
 
 <title>AI Video Toolkit</title>
 
+<link rel="icon" href="data:,">
+
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -118,9 +120,13 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 }
 
 
-/* Shield icon */
+/* Shield icon — Lucide SVG fix (Phase-4b Module 6)
+   Both `i` (pre-hydration) and `svg` (post-hydration)
+   must be targeted, otherwise the icon loses its
+   green color and hover animation. */
 
-.admin-btn i{
+.admin-btn i,
+.admin-btn svg{
     color:#4ade80;
 
     filter:
@@ -165,7 +171,8 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 
 /* Icon hover */
 
-.admin-btn:hover i{
+.admin-btn:hover i,
+.admin-btn:hover svg{
 
     transform:scale(1.08);
 
@@ -207,6 +214,16 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 
 
 /* =====================================================
+   DRAG & DROP HIGHLIGHT (Phase-4b Module 6)
+   ===================================================== */
+
+#dropZone.drop-active{
+    border-color: #4ade80;
+    background: rgba(34, 197, 94, 0.05);
+}
+
+
+/* =====================================================
    LOADING OVERLAY
    ===================================================== */
 
@@ -224,6 +241,11 @@ justify-content:center;
 flex-direction:column;
 }
 
+/* Phase-4b Module 6 — indeterminate slide bar
+   (the old 6s progress lied about timing — redirect
+   happens immediately, real progress is on the
+   processing page) */
+
 .progress-bar{
 width:300px;
 height:10px;
@@ -231,18 +253,20 @@ background:#1f2937;
 border-radius:10px;
 overflow:hidden;
 margin-top:20px;
+position:relative;
 }
 
 .progress{
 height:100%;
-width:0%;
+width:35%;
 background:#4ade80;
-animation:load 6s linear forwards;
+border-radius:10px;
+animation:load 1.3s ease-in-out infinite;
 }
 
 @keyframes load{
-0%{width:0%;}
-100%{width:100%;}
+0%{margin-left:-35%;}
+100%{margin-left:100%;}
 }
 
 </style>
@@ -272,8 +296,8 @@ animation:load 6s linear forwards;
 
 <div id="loadingOverlay">
 
-<h2 class="text-2xl font-semibold">
-AI Processing Video...
+<h2 id="loadingTitle" class="text-2xl font-semibold">
+Preparing...
 </h2>
 
 <div class="progress-bar">
@@ -282,8 +306,8 @@ AI Processing Video...
 
 </div>
 
-<p class="mt-4 text-gray-400 text-sm">
-Transcribing audio with AI
+<p id="loadingSubtitle" class="mt-4 text-gray-400 text-sm">
+Please wait...
 </p>
 
 </div>
@@ -367,6 +391,16 @@ Instantly convert content into perfectly transcribed text.
 
 
 <!-- =====================================================
+     INLINE ERROR BANNER (Phase-4b Module 6)
+     ===================================================== -->
+
+<div
+    id="form-error"
+    class="hidden max-w-2xl mx-auto mb-6 px-5 py-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-300 text-sm font-medium text-center"
+></div>
+
+
+<!-- =====================================================
      MAIN UI
      ===================================================== -->
 
@@ -378,15 +412,20 @@ Instantly convert content into perfectly transcribed text.
      ===================================================== -->
 
 <form
+id="local-upload-form"
 action="/upload"
 method="POST"
 enctype="multipart/form-data"
-onsubmit="showLoading()"
+onsubmit="return handleLocalSubmit(event)"
 >
 
 
 <div
-onclick="document.getElementById('videoInput').click()"
+id="dropZone"
+onclick="openFilePicker(event)"
+ondragover="handleDragOver(event)"
+ondragleave="handleDragLeave(event)"
+ondrop="handleDrop(event)"
 class="glass-card p-8 flex flex-col items-center justify-center border-2 border-dashed border-emerald-500/30 hover:border-emerald-500/60 transition-all cursor-pointer group"
 >
 
@@ -414,13 +453,22 @@ id="videoInput"
 type="file"
 name="video"
 accept="video/*"
-required
+onchange="showSelectedFile()"
 class="hidden"
 />
 
 
+<p
+id="selected-file-name"
+class="text-xs text-emerald-400 mb-3 font-medium break-all text-center max-w-full"
+>
+No file selected
+</p>
+
+
 <button
 type="submit"
+onclick="event.stopPropagation()"
 class="bg-white/10 hover:bg-white/20 px-6 py-2 rounded-full text-sm font-semibold transition-colors"
 >
 
@@ -429,9 +477,9 @@ Upload & Process
 </button>
 
 
-<p class="mt-4 text-[10px] text-gray-500 uppercase tracking-widest">
+<p class="mt-4 text-[10px] text-gray-500 uppercase tracking-widest text-center">
 
-Supports MP4, MOV, AVI
+Supports MP4, MOV, AVI, MKV, WEBM, and more
 
 </p>
 
@@ -447,9 +495,10 @@ Supports MP4, MOV, AVI
      ===================================================== -->
 
 <form
+id="youtube-upload-form"
 action="/youtube"
 method="POST"
-onsubmit="showLoading()"
+onsubmit="return handleYoutubeSubmit(event)"
 >
 
 
@@ -480,7 +529,6 @@ Process YouTube Link
 type="text"
 name="link"
 placeholder="https://www.youtube.com/watch?v=..."
-required
 class="w-full bg-black/40 border border-gray-700 rounded-lg py-3 px-4 text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500"
 />
 
@@ -543,6 +591,7 @@ System Ready for Input
 
 </div>
 
+
 </div>
 
 
@@ -558,10 +607,236 @@ System Ready for Input
 lucide.createIcons();
 
 
-function showLoading(){
+/* ============================================================
+   LOADING OVERLAY
+   ============================================================ */
 
-    document.getElementById("loadingOverlay").style.display="flex";
+function showLoading(title, subtitle){
 
+    const titleEl = document.getElementById("loadingTitle");
+    const subtitleEl = document.getElementById("loadingSubtitle");
+
+    if (titleEl) {
+        titleEl.textContent = title || "Processing...";
+    }
+
+    if (subtitleEl) {
+        subtitleEl.textContent = subtitle || "Please wait...";
+    }
+
+    document.getElementById("loadingOverlay").style.display = "flex";
+}
+
+
+/* ============================================================
+   INLINE ERROR BANNER
+   ============================================================ */
+
+function showFormError(message){
+
+    const el = document.getElementById("form-error");
+
+    if (!el) return;
+
+    el.textContent = message;
+
+    el.classList.remove("hidden");
+}
+
+
+function clearFormError(){
+
+    const el = document.getElementById("form-error");
+
+    if (!el) return;
+
+    el.textContent = "";
+
+    el.classList.add("hidden");
+}
+
+
+/* ============================================================
+   FILE PICKER — does not fire when user clicks the
+   submit button (previously clicking Upload also opened
+   the file picker because of event bubbling)
+   ============================================================ */
+
+function openFilePicker(event){
+
+    const target = event && event.target;
+
+    if (target && target.closest && target.closest("button")) {
+        return;
+    }
+
+    document.getElementById("videoInput").click();
+}
+
+
+/* ============================================================
+   SHOW SELECTED FILE NAME
+   ============================================================ */
+
+function showSelectedFile(){
+
+    const input = document.getElementById("videoInput");
+    const display = document.getElementById("selected-file-name");
+
+    if (!input || !display) return;
+
+    const file = input.files && input.files[0];
+
+    display.textContent = file ? file.name : "No file selected";
+}
+
+
+/* ============================================================
+   DRAG & DROP
+   ============================================================ */
+
+function handleDragOver(event){
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.currentTarget) {
+        event.currentTarget.classList.add("drop-active");
+    }
+}
+
+
+function handleDragLeave(event){
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.currentTarget) {
+        event.currentTarget.classList.remove("drop-active");
+    }
+}
+
+
+function handleDrop(event){
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (event.currentTarget) {
+        event.currentTarget.classList.remove("drop-active");
+    }
+
+    const files = event.dataTransfer && event.dataTransfer.files;
+
+    if (!files || files.length === 0) return;
+
+    const input = document.getElementById("videoInput");
+
+    try {
+        input.files = files;
+    } catch (e) {
+        try {
+            const dt = new DataTransfer();
+            for (let i = 0; i < files.length; i++) {
+                dt.items.add(files[i]);
+            }
+            input.files = dt.files;
+        } catch (e2) {
+            console.warn("Drag & drop not supported in this browser:", e2);
+            return;
+        }
+    }
+
+    showSelectedFile();
+}
+
+
+/* ============================================================
+   LOCAL VIDEO SUBMIT — client-side validation
+   ============================================================ */
+
+function handleLocalSubmit(event){
+
+    clearFormError();
+
+    const input = document.getElementById("videoInput");
+    const file = input.files && input.files[0];
+
+    if (!file) {
+        event.preventDefault();
+        showFormError("Please select a video file first.");
+        return false;
+    }
+
+    const name = file.name.toLowerCase();
+    const dotIndex = name.lastIndexOf(".");
+    const ext = dotIndex >= 0 ? name.slice(dotIndex) : "";
+
+    const allowed = [
+        ".mp4", ".mov", ".avi", ".mkv", ".webm",
+        ".m4v", ".wmv", ".flv", ".mpeg", ".mpg", ".3gp"
+    ];
+
+    if (!allowed.includes(ext)) {
+        event.preventDefault();
+        showFormError(
+            "Unsupported file type '" + (ext || "unknown") + "'. " +
+            "Please upload a video file (MP4, MOV, AVI, MKV, WEBM, " +
+            "M4V, WMV, FLV, MPEG, MPG, 3GP)."
+        );
+        return false;
+    }
+
+    const maxSize = 1024 * 1024 * 1024; // 1 GB
+
+    if (file.size > maxSize) {
+        event.preventDefault();
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+        showFormError(
+            "File is too large (" + sizeMB + " MB). " +
+            "Maximum allowed size is 1 GB."
+        );
+        return false;
+    }
+
+    showLoading("Uploading video...", "Preparing your video for AI processing.");
+
+    return true;
+}
+
+
+/* ============================================================
+   YOUTUBE SUBMIT — client-side validation
+   ============================================================ */
+
+function handleYoutubeSubmit(event){
+
+    clearFormError();
+
+    const form = event.target;
+    const input = form.querySelector("input[name='link']");
+
+    const url = (input.value || "").trim().toLowerCase();
+
+    if (!url) {
+        event.preventDefault();
+        showFormError("Please enter a YouTube URL.");
+        return false;
+    }
+
+    if (!url.includes("youtube.com") && !url.includes("youtu.be")) {
+        event.preventDefault();
+        showFormError(
+            "Please enter a valid YouTube URL " +
+            "(for example, https://www.youtube.com/watch?v=... " +
+            "or https://youtu.be/...)."
+        );
+        return false;
+    }
+
+    showLoading("Fetching YouTube audio...", "Downloading audio for AI processing.");
+
+    return true;
 }
 
 </script>

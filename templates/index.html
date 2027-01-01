@@ -121,10 +121,7 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 }
 
 
-/* Shield icon — Lucide SVG fix (Phase-4b Module 6)
-   Both `i` (pre-hydration) and `svg` (post-hydration)
-   must be targeted, otherwise the icon loses its
-   green color and hover animation. */
+/* Shield icon — Lucide SVG fix */
 
 .admin-btn i,
 .admin-btn svg{
@@ -163,14 +160,10 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 }
 
 
-/* Shine moves across button */
-
 .admin-btn:hover::before{
     left:140%;
 }
 
-
-/* Icon hover */
 
 .admin-btn:hover i,
 .admin-btn:hover svg{
@@ -182,14 +175,10 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 }
 
 
-/* Click animation */
-
 .admin-btn:active{
     transform:translateY(0) scale(0.97);
 }
 
-
-/* Mobile responsive */
 
 @media (max-width:640px){
 
@@ -215,7 +204,7 @@ text-shadow:0 0 10px rgba(74,222,128,0.5);
 
 
 /* =====================================================
-   DRAG & DROP HIGHLIGHT (Phase-4b Module 6)
+   DRAG & DROP HIGHLIGHT
    ===================================================== */
 
 #dropZone.drop-active{
@@ -241,11 +230,6 @@ align-items:center;
 justify-content:center;
 flex-direction:column;
 }
-
-/* Phase-4b Module 6 — indeterminate slide bar
-   (the old 6s progress lied about timing — redirect
-   happens immediately, real progress is on the
-   processing page) */
 
 .progress-bar{
 width:300px;
@@ -392,7 +376,7 @@ Instantly convert content into perfectly transcribed text.
 
 
 <!-- =====================================================
-     INLINE ERROR BANNER (Phase-4b Module 6)
+     INLINE ERROR BANNER
      ===================================================== -->
 
 <div
@@ -558,6 +542,47 @@ Fetch and Process
 
 
 <!-- =====================================================
+     LIVE LECTURE (Phase 3)
+     ===================================================== -->
+
+<a
+    href="{{ url_for('live_page') }}"
+    class="glass-card p-8 mt-8 block hover:border-emerald-500/60 transition-all group"
+    style="text-decoration: none;"
+>
+
+    <div class="flex items-center space-x-2 mb-6 text-emerald-400">
+
+        <i data-lucide="mic" class="w-5 h-5"></i>
+
+        <h3 class="text-xl font-semibold text-white">
+            Live Lecture
+        </h3>
+
+    </div>
+
+    <div class="space-y-4">
+
+        <p class="text-gray-400 text-sm">
+
+            Record an ongoing lecture from your microphone or system
+            audio. When you stop, the recording is transcribed and
+            turned into study materials.
+
+        </p>
+
+        <div class="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-3 rounded-lg transition-all shadow-[0_0_20px_rgba(74,222,128,0.2)] text-center">
+
+            Start Live Recording
+
+        </div>
+
+    </div>
+
+</a>
+
+
+<!-- =====================================================
      STATUS
      ===================================================== -->
 
@@ -597,6 +622,9 @@ System Ready for Input
 
 
 </div>
+<!-- =====================================================
+     END max-w-5xl container
+     ===================================================== -->
 
 
 <!-- =====================================================
@@ -658,9 +686,7 @@ function clearFormError(){
 
 
 /* ============================================================
-   FILE PICKER — does not fire when user clicks the
-   submit button (previously clicking Upload also opened
-   the file picker because of event bubbling)
+   FILE PICKER
    ============================================================ */
 
 function openFilePicker(event){

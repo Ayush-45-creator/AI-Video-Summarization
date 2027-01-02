@@ -2,14 +2,16 @@
 <html lang="en">
 
 <head>
-    <script src="{{ url_for('static', filename='theme.js') }}"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+
     <meta charset="UTF-8">
 
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
     <title>AI Video Study Assistant - Results</title>
+
+    <script src="{{ url_for('static', filename='theme.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -26,832 +28,463 @@
                 radial-gradient(circle at top left, #0d1b2a, transparent 40%),
                 radial-gradient(circle at bottom right, #052e1b, transparent 35%),
                 #010101;
-
             color: #e0e1dd;
-
             font-family: 'Inter', Arial, sans-serif;
-
             min-height: 100vh;
         }
 
-
-        /* =========================================================
-           GLASS CARD
-        ========================================================= */
-
         .glass-card {
             background: rgba(255,255,255,0.035);
-
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-
             border: 1px solid rgba(255,255,255,0.10);
-
             border-radius: 20px;
-
             box-shadow: 0 8px 32px rgba(0,0,0,0.37);
         }
-
 
         .glass-card:hover {
             border-color: rgba(74,222,128,0.18);
         }
 
-
-        /* =========================================================
-           STEPS
-        ========================================================= */
-
         .step-active {
             color: #4ade80;
-
-            text-shadow:
-                0 0 10px rgba(74,222,128,0.5);
+            text-shadow: 0 0 10px rgba(74,222,128,0.5);
         }
-
-
-        /* =========================================================
-           TEXT BOX
-        ========================================================= */
 
         .text-box {
             background: #020617;
-
             border: 1px solid #1e293b;
-
             border-radius: 12px;
-
             padding: 20px;
-
             height: 300px;
-
             overflow-y: auto;
-
             font-size: 15px;
-
             line-height: 1.8;
-
             color: #e5e7eb;
-
             white-space: pre-wrap;
         }
-
 
         .text-box::-webkit-scrollbar {
             width: 8px;
         }
 
-
         .text-box::-webkit-scrollbar-track {
             background: #020617;
         }
 
-
         .text-box::-webkit-scrollbar-thumb {
             background: #334155;
-
             border-radius: 10px;
         }
-
 
         .text-box::-webkit-scrollbar-thumb:hover {
             background: #475569;
         }
 
-
-        /* =========================================================
-           BUTTONS
-        ========================================================= */
-
         .btn {
             background: #22c55e;
-
             color: #000;
-
             font-weight: 700;
-
             padding: 12px 24px;
-
             border-radius: 10px;
-
             transition: all 0.2s ease;
-
             display: inline-flex;
-
             align-items: center;
-
             justify-content: center;
-
             gap: 8px;
         }
-
 
         .btn:hover {
             background: #16a34a;
-
             transform: translateY(-2px);
-
-            box-shadow:
-                0 8px 20px rgba(34,197,94,0.20);
+            box-shadow: 0 8px 20px rgba(34,197,94,0.20);
         }
-
 
         .outline-btn {
             color: #e5e7eb;
-
             border: 1px solid #475569;
-
             padding: 12px 24px;
-
             border-radius: 10px;
-
             transition: all 0.2s ease;
-
             display: inline-flex;
-
             align-items: center;
-
             justify-content: center;
-
             gap: 8px;
         }
 
-
         .outline-btn:hover {
             background: rgba(255,255,255,0.07);
-
             border-color: #64748b;
         }
 
-
-        /* =========================================================
-           SECTION TITLES
-        ========================================================= */
-
         .section-title {
             color: #4ade80;
-
             font-size: 20px;
-
             font-weight: 700;
         }
 
-
-        /* =========================================================
-           KEY POINTS
-        ========================================================= */
-
         .point-item {
             background: rgba(255,255,255,0.035);
-
             border: 1px solid rgba(255,255,255,0.08);
-
             border-radius: 12px;
-
             padding: 14px 16px;
-
             margin-bottom: 10px;
         }
 
-
-        /* =========================================================
-           TOPIC BADGE
-        ========================================================= */
-
         .topic-badge {
             display: inline-flex;
-
             align-items: center;
-
             padding: 8px 14px;
-
             margin: 4px;
-
             border-radius: 999px;
-
             background: rgba(34,197,94,0.10);
-
             border: 1px solid rgba(74,222,128,0.25);
-
             color: #86efac;
-
             font-size: 14px;
         }
 
-
-        /* =========================================================
-           QUIZ CARD
-        ========================================================= */
-
         .quiz-card {
             background: #020617;
-
             border: 1px solid #1e293b;
-
             border-radius: 16px;
-
             padding: 22px;
-
             margin-bottom: 18px;
-
-            transition:
-                border-color 0.2s ease,
-                box-shadow 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
-
 
         .quiz-card:hover {
             border-color: rgba(74,222,128,0.25);
         }
 
-
-        /* =========================================================
-           QUIZ OPTION
-        ========================================================= */
-
         .option-label {
             position: relative;
-
             display: flex;
-
             align-items: flex-start;
-
             gap: 12px;
-
             width: 100%;
-
             margin-top: 10px;
-
             padding: 14px 16px;
-
             background: rgba(255,255,255,0.035);
-
             border: 1px solid #334155;
-
             border-radius: 12px;
-
             cursor: pointer;
-
-            transition:
-                background 0.2s ease,
-                border-color 0.2s ease,
-                transform 0.15s ease;
-
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
             user-select: none;
         }
 
-
         .option-label:hover {
             background: rgba(74,222,128,0.06);
-
             border-color: rgba(74,222,128,0.50);
-
             transform: translateY(-1px);
         }
 
-
-        /* =========================================================
-           HIDE REAL RADIO
-        ========================================================= */
-
         .option-radio {
             position: absolute;
-
             opacity: 0;
-
             pointer-events: none;
         }
 
-
-        /* =========================================================
-           CUSTOM RADIO CIRCLE
-        ========================================================= */
-
         .radio-circle {
             flex-shrink: 0;
-
             width: 20px;
-
             height: 20px;
-
             margin-top: 1px;
-
             border-radius: 50%;
-
             border: 2px solid #64748b;
-
             background: transparent;
-
             transition: all 0.2s ease;
-
             position: relative;
         }
 
-
         .option-radio:checked + .radio-circle {
             border-color: #4ade80;
-
             background: #4ade80;
-
-            box-shadow:
-                0 0 0 4px rgba(74,222,128,0.10);
+            box-shadow: 0 0 0 4px rgba(74,222,128,0.10);
         }
-
 
         .option-radio:checked + .radio-circle::after {
             content: "";
-
             position: absolute;
-
             width: 6px;
-
             height: 6px;
-
             background: #020617;
-
             border-radius: 50%;
-
             top: 50%;
-
             left: 50%;
-
             transform: translate(-50%, -50%);
         }
 
-
-        /* =========================================================
-           SELECTED OPTION
-        ========================================================= */
-
         .option-label.selected {
             background: rgba(34,197,94,0.10);
-
             border-color: #22c55e;
-
-            box-shadow:
-                0 0 0 1px rgba(34,197,94,0.12);
+            box-shadow: 0 0 0 1px rgba(34,197,94,0.12);
         }
-
 
         .option-label.selected .option-letter {
             background: #22c55e;
-
             color: #020617;
-
             border-color: #22c55e;
         }
-
 
         .option-label.selected .option-content {
             color: #f3f4f6;
         }
 
-
-        /* =========================================================
-           OPTION LETTER
-        ========================================================= */
-
         .option-letter {
             flex-shrink: 0;
-
             width: 30px;
-
             height: 30px;
-
             border-radius: 8px;
-
             border: 1px solid #475569;
-
             color: #94a3b8;
-
             display: flex;
-
             align-items: center;
-
             justify-content: center;
-
             font-size: 13px;
-
             font-weight: 700;
-
             transition: all 0.2s ease;
         }
 
-
         .option-content {
             flex: 1;
-
             color: #d1d5db;
-
             line-height: 1.7;
-
             padding-top: 3px;
         }
 
-
-        /* =========================================================
-           QUESTION STATUS
-        ========================================================= */
-
         .question-status {
             display: flex;
-
             align-items: center;
-
             gap: 6px;
-
             color: #6b7280;
-
             transition: color 0.2s ease;
         }
-
 
         .question-status.answered {
             color: #4ade80;
         }
 
-
         .status-dot {
             width: 7px;
-
             height: 7px;
-
             border-radius: 50%;
-
             background: #64748b;
         }
 
-
         .question-status.answered .status-dot {
             background: #4ade80;
-
-            box-shadow:
-                0 0 8px rgba(74,222,128,0.6);
+            box-shadow: 0 0 8px rgba(74,222,128,0.6);
         }
-
-
-        /* =========================================================
-           QUIZ PROGRESS
-        ========================================================= */
 
         .quiz-progress-container {
             background: rgba(255,255,255,0.035);
-
             border: 1px solid rgba(255,255,255,0.08);
-
             border-radius: 12px;
-
             padding: 14px 16px;
-
             margin-bottom: 20px;
         }
-
 
         .quiz-progress-bar {
             width: 100%;
-
             height: 7px;
-
             background: #1e293b;
-
             border-radius: 999px;
-
             overflow: hidden;
-
             margin-top: 10px;
         }
 
-
         .quiz-progress-fill {
             height: 100%;
-
             width: 0%;
-
             background: #22c55e;
-
             border-radius: 999px;
-
             transition: width 0.25s ease;
         }
 
-
-        /* =========================================================
-           ANSWER
-        ========================================================= */
-
         .answer {
             color: #86efac;
-
             background: rgba(34,197,94,0.08);
-
             border: 1px solid rgba(34,197,94,0.20);
-
             padding: 10px 14px;
-
             border-radius: 10px;
-
             margin-top: 12px;
-
             display: none;
         }
 
-
-        /* =========================================================
-           STATISTICS
-        ========================================================= */
-
         .stat-card {
             background: rgba(255,255,255,0.035);
-
             border: 1px solid rgba(255,255,255,0.08);
-
             border-radius: 14px;
-
             padding: 20px;
-
             text-align: center;
         }
-
 
         .stat-number {
             color: #4ade80;
-
             font-size: 28px;
-
             font-weight: 800;
         }
-
 
         .stat-label {
             color: #9ca3af;
-
             font-size: 13px;
-
             margin-top: 4px;
         }
 
-
-        /* =========================================================
-           STUDY NOTES
-        ========================================================= */
-
         .study-section {
             background: rgba(255,255,255,0.025);
-
             border: 1px solid rgba(255,255,255,0.08);
-
             border-radius: 16px;
-
             padding: 20px;
-
             margin-bottom: 20px;
         }
 
-
         .study-section-header {
             display: flex;
-
             align-items: center;
-
             gap: 10px;
-
             margin-bottom: 14px;
         }
 
-
         .study-section-icon {
             width: 34px;
-
             height: 34px;
-
             border-radius: 9px;
-
             background: rgba(34,197,94,0.10);
-
             display: flex;
-
             align-items: center;
-
             justify-content: center;
-
             color: #4ade80;
         }
-
 
         .study-section-title {
             color: #f3f4f6;
-
             font-size: 17px;
-
             font-weight: 700;
         }
-
 
         .study-section-description {
             color: #6b7280;
-
             font-size: 13px;
-
             margin-top: 2px;
         }
-
 
         .study-content {
             color: #d1d5db;
-
             line-height: 1.8;
         }
-
 
         .study-list {
             display: flex;
-
             flex-direction: column;
-
             gap: 10px;
         }
-
 
         .study-list-item {
             display: flex;
-
             gap: 12px;
-
             align-items: flex-start;
-
             background: rgba(255,255,255,0.025);
-
             border: 1px solid rgba(255,255,255,0.07);
-
             border-radius: 12px;
-
             padding: 13px 15px;
-
             color: #d1d5db;
-
             line-height: 1.7;
         }
-
 
         .study-number {
             min-width: 28px;
-
             height: 28px;
-
             border-radius: 8px;
-
             background: rgba(34,197,94,0.10);
-
             color: #4ade80;
-
             display: flex;
-
             align-items: center;
-
             justify-content: center;
-
             font-size: 13px;
-
             font-weight: 700;
         }
-
 
         .definition-item {
             border-left: 3px solid #4ade80;
-
             background: rgba(34,197,94,0.045);
-
             padding: 14px 16px;
-
             border-radius: 0 12px 12px 0;
-
             color: #d1d5db;
-
             line-height: 1.8;
         }
-
 
         .concept-item {
             background: #020617;
-
             border: 1px solid #1e293b;
-
             border-radius: 12px;
-
             padding: 15px 16px;
-
             color: #d1d5db;
-
             line-height: 1.8;
         }
-
 
         .example-item {
             background: rgba(59,130,246,0.045);
-
             border: 1px solid rgba(59,130,246,0.15);
-
             border-radius: 12px;
-
             padding: 14px 16px;
-
             color: #d1d5db;
-
             line-height: 1.8;
         }
 
-
         .revision-item {
             display: flex;
-
             align-items: flex-start;
-
             gap: 10px;
-
             padding: 11px 14px;
-
             background: rgba(255,255,255,0.025);
-
             border-radius: 10px;
-
             border: 1px solid rgba(255,255,255,0.06);
-
             color: #d1d5db;
-
             line-height: 1.7;
         }
 
-
         .revision-check {
             color: #4ade80;
-
             font-weight: 800;
-
             margin-top: 2px;
         }
 
-
         .empty-study {
             color: #6b7280;
-
             font-size: 14px;
-
             padding: 10px 0;
         }
 
-
-        /* =========================================================
-           QUIZ EMPTY STATE
-        ========================================================= */
-
         .quiz-empty {
             background: rgba(255,255,255,0.025);
-
             border: 1px solid rgba(255,255,255,0.08);
-
             border-radius: 14px;
-
             padding: 24px;
-
             text-align: center;
         }
 
-
         .quiz-empty-icon {
             width: 48px;
-
             height: 48px;
-
             margin: 0 auto 12px;
-
             border-radius: 12px;
-
             background: rgba(245,158,11,0.10);
-
             color: #fbbf24;
-
             display: flex;
-
             align-items: center;
-
             justify-content: center;
         }
 
-
         .quiz-empty-title {
             color: #e5e7eb;
-
             font-weight: 700;
-
             margin-bottom: 6px;
         }
 
-
         .quiz-empty-text {
             color: #6b7280;
-
             font-size: 14px;
-
             line-height: 1.7;
         }
 
@@ -864,776 +497,322 @@
 
 <div class="max-w-7xl mx-auto">
 
-
-    <!-- =========================================================
-         HEADER
-    ========================================================== -->
-
     <div class="text-center mb-10">
-
         <span class="text-xs font-bold tracking-widest text-emerald-400 uppercase">
             AI Video Study Assistant
         </span>
-
         <h1 class="text-3xl md:text-4xl font-bold mt-2">
             Your AI Study Report is Ready
         </h1>
-
         <p class="text-gray-400 mt-3">
             Your video has been transcribed, cleaned and analyzed.
         </p>
-
         <div class="mt-4 text-sm text-gray-500">
-
             Source:
-
             <span class="text-emerald-400 font-semibold">
                 {{ source }}
             </span>
-
         </div>
-
     </div>
-
-
-    <!-- =========================================================
-         STEPS
-    ========================================================== -->
 
     <div class="flex justify-center items-center flex-wrap gap-3 md:gap-6 mb-10 text-sm font-medium text-gray-500">
 
         <div class="flex items-center space-x-2 step-active">
-
-            <span class="w-7 h-7 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">
-                ✓
-            </span>
-
+            <span class="w-7 h-7 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">✓</span>
             <span>Select Source</span>
-
         </div>
-
 
         <div class="hidden md:block h-px w-12 bg-gray-700"></div>
 
-
         <div class="flex items-center space-x-2 step-active">
-
-            <span class="w-7 h-7 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">
-                ✓
-            </span>
-
+            <span class="w-7 h-7 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">✓</span>
             <span>AI Processing</span>
-
         </div>
-
 
         <div class="hidden md:block h-px w-12 bg-gray-700"></div>
 
-
         <div class="flex items-center space-x-2 step-active">
-
-            <span class="w-7 h-7 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">
-                3
-            </span>
-
+            <span class="w-7 h-7 rounded-full border-2 border-emerald-400 flex items-center justify-center text-xs">3</span>
             <span>Review</span>
-
         </div>
 
     </div>
-
-
-    <!-- =========================================================
-         TRANSCRIPT + CLEANED TEXT
-    ========================================================== -->
 
     <div class="grid lg:grid-cols-2 gap-8">
 
-
-        <!-- TRANSCRIPT -->
-
         <div class="glass-card p-6">
-
             <div class="flex justify-between items-center mb-4">
-
-                <h3 class="section-title">
-                    Transcript
-                </h3>
-
-                <button
-                    onclick="copyText('transcript')"
-                    class="text-sm text-gray-400 hover:text-white transition"
-                >
-
+                <h3 class="section-title">Transcript</h3>
+                <button onclick="copyText('transcript')" class="text-sm text-gray-400 hover:text-white transition">
                     <i data-lucide="copy" class="w-4 h-4 inline"></i>
-
                     Copy
-
                 </button>
-
             </div>
-
-
-            <div id="transcript" class="text-box">
-{{ transcript }}
-            </div>
-
+            <div id="transcript" class="text-box">{{ transcript }}</div>
         </div>
 
-
-        <!-- CLEANED TEXT -->
-
         <div class="glass-card p-6">
-
             <div class="flex justify-between items-center mb-4">
-
-                <h3 class="section-title">
-                    Cleaned Text
-                </h3>
-
-                <button
-                    onclick="copyText('cleaned-text')"
-                    class="text-sm text-gray-400 hover:text-white transition"
-                >
-
+                <h3 class="section-title">Cleaned Text</h3>
+                <button onclick="copyText('cleaned-text')" class="text-sm text-gray-400 hover:text-white transition">
                     <i data-lucide="copy" class="w-4 h-4 inline"></i>
-
                     Copy
-
                 </button>
-
             </div>
-
-
-            <div id="cleaned-text" class="text-box">
-{{ cleaned_text }}
-            </div>
-
+            <div id="cleaned-text" class="text-box">{{ cleaned_text }}</div>
         </div>
 
     </div>
 
-
-    <!-- =========================================================
-         AI SUMMARY
-    ========================================================== -->
-
     <div class="glass-card p-6 mt-8">
-
         <div class="flex items-center gap-3 mb-5">
-
             <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-
                 <i data-lucide="sparkles" class="text-emerald-400"></i>
-
             </div>
-
             <div>
-
-                <h2 class="section-title">
-                    AI Summary
-                </h2>
-
-                <p class="text-sm text-gray-500">
-                    A concise overview of the video content
-                </p>
-
+                <h2 class="section-title">AI Summary</h2>
+                <p class="text-sm text-gray-500">A concise overview of the video content</p>
             </div>
-
         </div>
-
 
         <div class="bg-slate-950 border border-slate-800 rounded-xl p-5">
-
             {% if summary %}
-
-                <p class="text-gray-200 leading-8">
-                    {{ summary }}
-                </p>
-
+                <p class="text-gray-200 leading-8">{{ summary }}</p>
             {% else %}
-
-                <p class="text-gray-500">
-                    No summary available.
-                </p>
-
+                <p class="text-gray-500">No summary available.</p>
             {% endif %}
-
         </div>
-
     </div>
 
-
-    <!-- =========================================================
-         KEY POINTS
-    ========================================================== -->
-
     <div class="glass-card p-6 mt-8">
-
         <div class="flex items-center gap-3 mb-5">
-
             <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-
                 <i data-lucide="list-checks" class="text-emerald-400"></i>
-
             </div>
-
             <div>
-
-                <h2 class="section-title">
-                    Key Points
-                </h2>
-
-                <p class="text-sm text-gray-500">
-                    Important ideas extracted from the video
-                </p>
-
+                <h2 class="section-title">Key Points</h2>
+                <p class="text-sm text-gray-500">Important ideas extracted from the video</p>
             </div>
-
         </div>
-
 
         {% if key_points %}
-
             <div>
-
                 {% for point in key_points %}
-
                     <div class="point-item flex gap-3">
-
-                        <span class="text-emerald-400 font-bold">
-                            {{ loop.index }}.
-                        </span>
-
-                        <span class="text-gray-300 leading-7">
-                            {{ point }}
-                        </span>
-
+                        <span class="text-emerald-400 font-bold">{{ loop.index }}.</span>
+                        <span class="text-gray-300 leading-7">{{ point }}</span>
                     </div>
-
                 {% endfor %}
-
             </div>
-
         {% else %}
-
-            <p class="text-gray-500">
-                No key points available.
-            </p>
-
+            <p class="text-gray-500">No key points available.</p>
         {% endif %}
-
     </div>
 
-
-    <!-- =========================================================
-         IMPORTANT TOPICS
-    ========================================================== -->
-
     <div class="glass-card p-6 mt-8">
-
         <div class="flex items-center gap-3 mb-5">
-
             <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-
                 <i data-lucide="tags" class="text-emerald-400"></i>
-
             </div>
-
             <div>
-
-                <h2 class="section-title">
-                    Important Topics
-                </h2>
-
-                <p class="text-sm text-gray-500">
-                    Main topics identified from the transcript
-                </p>
-
+                <h2 class="section-title">Important Topics</h2>
+                <p class="text-sm text-gray-500">Main topics identified from the transcript</p>
             </div>
-
         </div>
-
 
         {% if topics %}
-
             <div>
-
                 {% for topic in topics %}
-
-                    <span class="topic-badge">
-                        {{ topic }}
-                    </span>
-
+                    <span class="topic-badge">{{ topic }}</span>
                 {% endfor %}
-
             </div>
-
         {% else %}
-
-            <p class="text-gray-500">
-                No clear topics could be identified from this transcript.
-            </p>
-
+            <p class="text-gray-500">No clear topics could be identified from this transcript.</p>
         {% endif %}
-
     </div>
 
-
-    <!-- =========================================================
-         STUDY NOTES
-    ========================================================== -->
-
     <div class="glass-card p-6 mt-8">
-
         <div class="flex items-center gap-3 mb-6">
-
             <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-
                 <i data-lucide="book-open" class="text-emerald-400"></i>
-
             </div>
-
             <div>
-
-                <h2 class="section-title">
-                    Study Notes
-                </h2>
-
-                <p class="text-sm text-gray-500">
-                    Structured learning material for study and revision
-                </p>
-
+                <h2 class="section-title">Study Notes</h2>
+                <p class="text-sm text-gray-500">Structured learning material for study and revision</p>
             </div>
-
         </div>
-
-
-        <!-- OVERVIEW -->
 
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="book-open" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Overview
-                    </div>
-
-                    <div class="study-section-description">
-                        A quick understanding of the topic
-                    </div>
-
+                    <div class="study-section-title">Overview</div>
+                    <div class="study-section-description">A quick understanding of the topic</div>
                 </div>
-
             </div>
-
-
             {% if study_notes and study_notes.get('overview') %}
-
-                <div class="study-content">
-
-                    {{ study_notes.get('overview') }}
-
-                </div>
-
+                <div class="study-content">{{ study_notes.get('overview') }}</div>
             {% else %}
-
-                <div class="empty-study">
-                    No overview available.
-                </div>
-
+                <div class="empty-study">No overview available.</div>
             {% endif %}
-
         </div>
-
-
-        <!-- DEFINITIONS -->
 
         {% if study_notes and study_notes.get('definitions') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="quote" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Definitions
-                    </div>
-
-                    <div class="study-section-description">
-                        Important definitions explained in the video
-                    </div>
-
+                    <div class="study-section-title">Definitions</div>
+                    <div class="study-section-description">Important definitions explained in the video</div>
                 </div>
-
             </div>
-
-
             <div class="study-list">
-
                 {% for definition in study_notes.get('definitions') %}
-
                     <div class="definition-item">
-
-                        <span class="font-semibold text-emerald-400">
-                            Definition {{ loop.index }}
-                        </span>
-
-                        <div class="mt-1">
-                            {{ definition }}
-                        </div>
-
+                        <span class="font-semibold text-emerald-400">Definition {{ loop.index }}</span>
+                        <div class="mt-1">{{ definition }}</div>
                     </div>
-
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- MAIN CONCEPTS -->
 
         {% if study_notes and study_notes.get('concepts') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="brain" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Main Concepts
-                    </div>
-
-                    <div class="study-section-description">
-                        Important concepts and explanations from the video
-                    </div>
-
+                    <div class="study-section-title">Main Concepts</div>
+                    <div class="study-section-description">Important concepts and explanations from the video</div>
                 </div>
-
             </div>
-
-
             <div class="study-list">
-
                 {% for concept in study_notes.get('concepts') %}
-
                     <div class="concept-item">
-
                         <div class="flex gap-3">
-
-                            <span class="study-number">
-                                {{ loop.index }}
-                            </span>
-
-                            <span>
-                                {{ concept }}
-                            </span>
-
+                            <span class="study-number">{{ loop.index }}</span>
+                            <span>{{ concept }}</span>
                         </div>
-
                     </div>
-
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- TYPES -->
 
         {% if study_notes and study_notes.get('types') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="layers" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Types / Classification
-                    </div>
-
-                    <div class="study-section-description">
-                        Types, categories or classifications mentioned in the video
-                    </div>
-
+                    <div class="study-section-title">Types / Classification</div>
+                    <div class="study-section-description">Types, categories or classifications mentioned in the video</div>
                 </div>
-
             </div>
-
-
             <div class="study-list">
-
                 {% for item in study_notes.get('types') %}
-
                     <div class="study-list-item">
-
-                        <span class="study-number">
-                            {{ loop.index }}
-                        </span>
-
-                        <span>
-                            {{ item }}
-                        </span>
-
+                        <span class="study-number">{{ loop.index }}</span>
+                        <span>{{ item }}</span>
                     </div>
-
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- EXAMPLES -->
 
         {% if study_notes and study_notes.get('examples') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="lightbulb" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Examples from the Video
-                    </div>
-
-                    <div class="study-section-description">
-                        Examples explicitly mentioned in the transcript
-                    </div>
-
+                    <div class="study-section-title">Examples from the Video</div>
+                    <div class="study-section-description">Examples explicitly mentioned in the transcript</div>
                 </div>
-
             </div>
-
-
             <div class="study-list">
-
                 {% for example in study_notes.get('examples') %}
-
                     <div class="example-item">
-
                         <div class="flex gap-3">
-
-                            <span class="study-number">
-                                {{ loop.index }}
-                            </span>
-
-                            <span>
-                                {{ example }}
-                            </span>
-
+                            <span class="study-number">{{ loop.index }}</span>
+                            <span>{{ example }}</span>
                         </div>
-
                     </div>
-
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- IMPORTANT POINTS -->
 
         {% if study_notes and study_notes.get('important_points') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="star" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Important Points
-                    </div>
-
-                    <div class="study-section-description">
-                        Points worth remembering for study and revision
-                    </div>
-
+                    <div class="study-section-title">Important Points</div>
+                    <div class="study-section-description">Points worth remembering for study and revision</div>
                 </div>
-
             </div>
-
-
             <div class="study-list">
-
                 {% for point in study_notes.get('important_points') %}
-
                     <div class="study-list-item">
-
-                        <span class="study-number">
-                            {{ loop.index }}
-                        </span>
-
-                        <span>
-                            {{ point }}
-                        </span>
-
+                        <span class="study-number">{{ loop.index }}</span>
+                        <span>{{ point }}</span>
                     </div>
-
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- IMPORTANT TERMS -->
 
         {% if study_notes and study_notes.get('important_terms') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="key-round" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Important Terms
-                    </div>
-
-                    <div class="study-section-description">
-                        Key terminology from the video
-                    </div>
-
+                    <div class="study-section-title">Important Terms</div>
+                    <div class="study-section-description">Key terminology from the video</div>
                 </div>
-
             </div>
-
-
             <div>
-
                 {% for term in study_notes.get('important_terms') %}
-
-                    <span class="topic-badge">
-                        {{ term }}
-                    </span>
-
+                    <span class="topic-badge">{{ term }}</span>
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- QUICK REVISION -->
 
         {% if study_notes and study_notes.get('quick_revision') %}
-
         <div class="study-section">
-
             <div class="study-section-header">
-
                 <div class="study-section-icon">
-
                     <i data-lucide="zap" class="w-5 h-5"></i>
-
                 </div>
-
                 <div>
-
-                    <div class="study-section-title">
-                        Quick Revision
-                    </div>
-
-                    <div class="study-section-description">
-                        Quickly revise the most important information
-                    </div>
-
+                    <div class="study-section-title">Quick Revision</div>
+                    <div class="study-section-description">Quickly revise the most important information</div>
                 </div>
-
             </div>
-
-
             <div class="study-list">
-
                 {% for item in study_notes.get('quick_revision') %}
-
                     <div class="revision-item">
-
-                        <span class="revision-check">
-                            ✓
-                        </span>
-
-                        <span>
-                            {{ item }}
-                        </span>
-
+                        <span class="revision-check">✓</span>
+                        <span>{{ item }}</span>
                     </div>
-
                 {% endfor %}
-
             </div>
-
         </div>
-
         {% endif %}
-
-
-        <!-- EMPTY STUDY -->
 
         {% if not study_notes or (
             not study_notes.get('definitions')
@@ -1644,400 +823,155 @@
             and not study_notes.get('important_terms')
             and not study_notes.get('quick_revision')
         ) %}
-
             <div class="bg-slate-950 border border-slate-800 rounded-xl p-5">
-
                 <p class="text-gray-500">
                     Not enough structured study material could be extracted from this transcript.
                 </p>
-
             </div>
-
         {% endif %}
-
     </div>
 
-
-    <!-- =========================================================
-         QUIZ
-    ========================================================== -->
-
     <div class="glass-card p-6 mt-8">
-
         <div class="flex items-center gap-3 mb-6">
-
             <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-
                 <i data-lucide="brain" class="text-emerald-400"></i>
-
             </div>
-
             <div>
-
-                <h2 class="section-title">
-                    Quiz
-                </h2>
-
-                <p class="text-sm text-gray-500">
-                    Test your understanding of the video
-                </p>
-
+                <h2 class="section-title">Quiz</h2>
+                <p class="text-sm text-gray-500">Test your understanding of the video</p>
             </div>
-
         </div>
-
 
         {% if quiz and quiz|length > 0 %}
 
-
-            <!-- QUIZ PROGRESS -->
-
             <div class="quiz-progress-container">
-
                 <div class="flex justify-between items-center">
-
                     <span class="text-sm text-gray-300 font-medium">
                         Quiz Progress
                     </span>
-
-                    <span
-                        id="quiz-progress-text"
-                        class="text-sm text-emerald-400 font-semibold"
-                    >
+                    <span id="quiz-progress-text" class="text-sm text-emerald-400 font-semibold">
                         0 / {{ quiz|length }} answered
                     </span>
-
                 </div>
-
-
                 <div class="quiz-progress-bar">
-
-                    <div
-                        id="quiz-progress-fill"
-                        class="quiz-progress-fill"
-                    ></div>
-
+                    <div id="quiz-progress-fill" class="quiz-progress-fill"></div>
                 </div>
-
             </div>
 
-
-            <!-- QUESTIONS -->
-
             {% for question in quiz %}
-
                 {% set question_index = loop.index0 %}
-
-                <div
-                    class="quiz-card"
-                    data-question="{{ question_index }}"
-                >
-
-
-                    <!-- QUESTION HEADER -->
-
+                <div class="quiz-card" data-question="{{ question_index }}">
                     <div class="flex items-start gap-4 mb-5">
-
-                        <div
-                            class="
-                                flex-shrink-0
-                                w-10
-                                h-10
-                                rounded-xl
-                                bg-emerald-500/10
-                                border
-                                border-emerald-500/20
-                                flex
-                                items-center
-                                justify-center
-                                text-emerald-400
-                                font-bold
-                            "
-                        >
+                        <div class="flex-shrink-0 w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold">
                             {{ loop.index }}
                         </div>
-
-
                         <div class="flex-1">
-
-                            <p
-                                class="
-                                    text-xs
-                                    text-emerald-400
-                                    uppercase
-                                    tracking-wider
-                                    font-bold
-                                    mb-1
-                                "
-                            >
+                            <p class="text-xs text-emerald-400 uppercase tracking-wider font-bold mb-1">
                                 Question {{ loop.index }}
                             </p>
-
-
-                            <h3
-                                class="
-                                    text-base
-                                    md:text-lg
-                                    font-semibold
-                                    text-white
-                                    leading-7
-                                "
-                            >
+                            <h3 class="text-base md:text-lg font-semibold text-white leading-7">
                                 {{ question.question }}
                             </h3>
-
                         </div>
-
                     </div>
 
-
-                    <!-- OPTIONS -->
-
                     <div>
-
                         {% for option in question.options %}
-
                             {% set option_index = loop.index0 %}
-
-                            {% set option_letter =
-                                ["A", "B", "C", "D"][option_index]
-                            %}
-
-
+                            {% set option_letter = ["A", "B", "C", "D"][option_index] %}
                             <label
                                 class="option-label"
                                 for="question_{{ question_index }}_{{ option_index }}"
                             >
-
-
                                 <input
                                     type="radio"
-
                                     class="option-radio"
-
                                     id="question_{{ question_index }}_{{ option_index }}"
-
                                     name="question_{{ question_index }}"
-
                                     value="{{ option_index }}"
                                 >
-
-
                                 <span class="radio-circle"></span>
-
-
-                                <span class="option-letter">
-                                    {{ option_letter }}
-                                </span>
-
-
-                                <span class="option-content">
-                                    {{ option }}
-                                </span>
-
-
+                                <span class="option-letter">{{ option_letter }}</span>
+                                <span class="option-content">{{ option }}</span>
                             </label>
-
                         {% endfor %}
-
                     </div>
 
-
-                    <!-- QUESTION STATUS -->
-
-                    <div
-                        class="question-status mt-4 text-xs"
-                        data-status="{{ question_index }}"
-                    >
-
+                    <div class="question-status mt-4 text-xs" data-status="{{ question_index }}">
                         <span class="status-dot"></span>
-
-                        <span class="status-text">
-                            Not answered
-                        </span>
-
+                        <span class="status-text">Not answered</span>
                     </div>
-
-
-                    <!-- ANSWER -->
 
                     <button
                         type="button"
-
                         onclick="toggleAnswer('answer-{{ loop.index }}')"
-
-                        class="
-                            mt-4
-                            text-sm
-                            text-emerald-400
-                            hover:text-emerald-300
-                            transition
-                        "
+                        class="mt-4 text-sm text-emerald-400 hover:text-emerald-300 transition"
                     >
-
                         Show Answer
-
                     </button>
 
-
-                    <div
-                        id="answer-{{ loop.index }}"
-                        class="answer"
-                    >
-
+                    <div id="answer-{{ loop.index }}" class="answer">
                         <strong>Correct Answer:</strong>
-
                         {{ question.answer }}
-
                     </div>
-
                 </div>
-
             {% endfor %}
-
 
         {% else %}
 
-
-            <!-- NO QUIZ AVAILABLE -->
-
             <div class="quiz-empty">
-
                 <div class="quiz-empty-icon">
-
-                    <i
-                        data-lucide="info"
-                        class="w-6 h-6"
-                    ></i>
-
+                    <i data-lucide="info" class="w-6 h-6"></i>
                 </div>
-
-
-                <div class="quiz-empty-title">
-                    Quiz Not Available
-                </div>
-
-
+                <div class="quiz-empty-title">Quiz Not Available</div>
                 <div class="quiz-empty-text">
-
                     There was not enough reliable information in the transcript
                     to generate meaningful quiz questions.
-
                     <br>
-
                     The system does not create random questions when the
                     transcript does not contain enough factual information.
-
                 </div>
-
             </div>
 
         {% endif %}
-
     </div>
-
-
-    <!-- =========================================================
-         STATISTICS
-    ========================================================== -->
 
     <div class="glass-card p-6 mt-8">
-
         <div class="flex items-center gap-3 mb-6">
-
             <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-
                 <i data-lucide="bar-chart-3" class="text-emerald-400"></i>
-
             </div>
-
             <div>
-
-                <h2 class="section-title">
-                    Content Statistics
-                </h2>
-
-                <p class="text-sm text-gray-500">
-                    Quick overview of the generated content
-                </p>
-
+                <h2 class="section-title">Content Statistics</h2>
+                <p class="text-sm text-gray-500">Quick overview of the generated content</p>
             </div>
-
         </div>
-
 
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-
-
             <div class="stat-card">
-
-                <div
-                    id="word-count"
-                    class="stat-number"
-                >
-                    0
-                </div>
-
-                <div class="stat-label">
-                    Words
-                </div>
-
+                <div id="word-count" class="stat-number">0</div>
+                <div class="stat-label">Words</div>
             </div>
-
-
             <div class="stat-card">
-
-                <div
-                    id="sentence-count"
-                    class="stat-number"
-                >
-                    0
-                </div>
-
-                <div class="stat-label">
-                    Sentences
-                </div>
-
+                <div id="sentence-count" class="stat-number">0</div>
+                <div class="stat-label">Sentences</div>
             </div>
-
-
             <div class="stat-card">
-
-                <div class="stat-number">
-                    {{ topics|length }}
-                </div>
-
-                <div class="stat-label">
-                    Topics
-                </div>
-
+                <div class="stat-number">{{ topics|length }}</div>
+                <div class="stat-label">Topics</div>
             </div>
-
-
             <div class="stat-card">
-
-                <div class="stat-number">
-                    {{ quiz|length }}
-                </div>
-
-                <div class="stat-label">
-                    Quiz Questions
-                </div>
-
+                <div class="stat-number">{{ quiz|length }}</div>
+                <div class="stat-label">Quiz Questions</div>
             </div>
-
-
         </div>
-
     </div>
 
-
     <!-- =========================================================
-         ACTION BUTTONS
+         ACTION BUTTONS (2A: Download Transcript button removed)
     ========================================================== -->
 
     <div class="flex flex-wrap gap-3 mt-6">
-
 
         {% if job_id %}
 
@@ -2047,13 +981,9 @@
                 href="{{ url_for('download_word', job_id=job_id) }}"
                 class="btn"
             >
-
                 <i data-lucide="file-text" class="w-4 h-4"></i>
-
                 Download Word
-
             </a>
-
 
             <!-- PDF -->
 
@@ -2061,13 +991,9 @@
                 href="{{ url_for('download_pdf', job_id=job_id) }}"
                 class="btn"
             >
-
                 <i data-lucide="file-down" class="w-4 h-4"></i>
-
                 Download PDF
-
             </a>
-
 
             <!-- TAKE QUIZ -->
 
@@ -2079,17 +1005,13 @@
                     rel="noopener noreferrer"
                     class="btn"
                 >
-
                     <i data-lucide="brain" class="w-4 h-4"></i>
-
                     Take Quiz
-
                 </a>
 
             {% endif %}
 
         {% endif %}
-
 
         <!-- PROCESS ANOTHER -->
 
@@ -2097,370 +1019,119 @@
             href="{{ url_for('home') }}"
             class="btn"
         >
-
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-
             Process Another Video
-
         </a>
-
 
     </div>
 
-
 </div>
-
-
-<!-- =========================================================
-     JAVASCRIPT
-========================================================== -->
 
 <script>
 
     lucide.createIcons();
 
-
-    /* =========================================================
-       COPY TEXT
-    ========================================================== */
-
     function copyText(id) {
-
-        const element =
-            document.getElementById(id);
-
-        if (!element) {
-            return;
-        }
-
-        const text =
-            element.innerText;
-
-        navigator.clipboard
-            .writeText(text)
-
-            .then(() => {
-
-                alert("Copied to clipboard!");
-
-            })
-
-            .catch(() => {
-
-                alert("Unable to copy text.");
-
-            });
-
+        const element = document.getElementById(id);
+        if (!element) return;
+        const text = element.innerText;
+        navigator.clipboard.writeText(text)
+            .then(() => { alert("Copied to clipboard!"); })
+            .catch(() => { alert("Unable to copy text."); });
     }
-
-
-    /* =========================================================
-       QUIZ ANSWER TOGGLE
-    ========================================================== */
 
     function toggleAnswer(id) {
-
-        const answer =
-            document.getElementById(id);
-
-        if (!answer) {
-            return;
-        }
-
+        const answer = document.getElementById(id);
+        if (!answer) return;
         if (answer.style.display === "block") {
-
             answer.style.display = "none";
-
         } else {
-
             answer.style.display = "block";
-
         }
-
     }
-
-
-    /* =========================================================
-       QUIZ SELECTION
-       
-       IMPORTANT:
-       We DO NOT rebuild the quiz DOM.
-       We DO NOT reload the page.
-       We DO NOT remove radio buttons.
-       
-       Therefore selected options remain selected while
-       scrolling up and down.
-    ========================================================== */
 
     function updateQuizProgress() {
-
-        const questions =
-            document.querySelectorAll(".quiz-card[data-question]");
-
-        const totalQuestions =
-            questions.length;
-
+        const questions = document.querySelectorAll(".quiz-card[data-question]");
+        const totalQuestions = questions.length;
         let answeredQuestions = 0;
 
-
         questions.forEach((card) => {
-
-            const questionIndex =
-                card.dataset.question;
-
-
-            const selected =
-                card.querySelector(
-                    `input[name="question_${questionIndex}"]:checked`
-                );
-
-
-            const status =
-                card.querySelector(
-                    `[data-status="${questionIndex}"]`
-                );
-
-
-            const statusText =
-                status
-                    ? status.querySelector(".status-text")
-                    : null;
-
+            const questionIndex = card.dataset.question;
+            const selected = card.querySelector(`input[name="question_${questionIndex}"]:checked`);
+            const status = card.querySelector(`[data-status="${questionIndex}"]`);
+            const statusText = status ? status.querySelector(".status-text") : null;
 
             if (selected) {
-
                 answeredQuestions++;
-
-
-                card
-                    .querySelectorAll(".option-label")
-                    .forEach(label => {
-
-                        label.classList.remove("selected");
-
-                    });
-
-
-                const selectedLabel =
-                    selected.closest(".option-label");
-
-
+                card.querySelectorAll(".option-label").forEach(label => {
+                    label.classList.remove("selected");
+                });
+                const selectedLabel = selected.closest(".option-label");
                 if (selectedLabel) {
-
                     selectedLabel.classList.add("selected");
-
                 }
-
-
                 if (status) {
-
                     status.classList.add("answered");
-
                 }
-
-
                 if (statusText) {
-
-                    statusText.textContent =
-                        "Answered";
-
+                    statusText.textContent = "Answered";
                 }
-
             } else {
-
-                card
-                    .querySelectorAll(".option-label")
-                    .forEach(label => {
-
-                        label.classList.remove("selected");
-
-                    });
-
-
+                card.querySelectorAll(".option-label").forEach(label => {
+                    label.classList.remove("selected");
+                });
                 if (status) {
-
                     status.classList.remove("answered");
-
                 }
-
-
                 if (statusText) {
-
-                    statusText.textContent =
-                        "Not answered";
-
+                    statusText.textContent = "Not answered";
                 }
-
             }
-
         });
 
-
-        /* =====================================================
-           UPDATE PROGRESS TEXT
-        ===================================================== */
-
-        const progressText =
-            document.getElementById(
-                "quiz-progress-text"
-            );
-
-
+        const progressText = document.getElementById("quiz-progress-text");
         if (progressText) {
-
-            progressText.textContent =
-                `${answeredQuestions} / ${totalQuestions} answered`;
-
+            progressText.textContent = `${answeredQuestions} / ${totalQuestions} answered`;
         }
 
-
-        /* =====================================================
-           UPDATE PROGRESS BAR
-        ===================================================== */
-
-        const progressFill =
-            document.getElementById(
-                "quiz-progress-fill"
-            );
-
-
+        const progressFill = document.getElementById("quiz-progress-fill");
         if (progressFill) {
-
-            const percentage =
-                totalQuestions > 0
-                    ? (answeredQuestions / totalQuestions) * 100
-                    : 0;
-
-
-            progressFill.style.width =
-                `${percentage}%`;
-
+            const percentage = totalQuestions > 0 ? (answeredQuestions / totalQuestions) * 100 : 0;
+            progressFill.style.width = `${percentage}%`;
         }
-
     }
 
-
-    /* =========================================================
-       RADIO BUTTON EVENTS
-       
-       Event delegation means this works for every question.
-       The selected radio remains checked automatically.
-    ========================================================== */
-
-    document.addEventListener(
-        "change",
-        function(event) {
-
-            if (
-                event.target &&
-                event.target.classList.contains("option-radio")
-            ) {
-
-                updateQuizProgress();
-
-            }
-
-        }
-    );
-
-
-    /* =========================================================
-       INITIALIZE QUIZ
-       
-       This reads the existing radio-button state.
-       It does NOT reset anything.
-    ========================================================== */
-
-    document.addEventListener(
-        "DOMContentLoaded",
-        function() {
-
+    document.addEventListener("change", function (event) {
+        if (event.target && event.target.classList.contains("option-radio")) {
             updateQuizProgress();
-
         }
-    );
+    });
 
-
-    /* =========================================================
-       STATISTICS
-    ========================================================== */
+    document.addEventListener("DOMContentLoaded", function () {
+        updateQuizProgress();
+    });
 
     function calculateStatistics() {
+        const transcriptElement = document.getElementById("transcript");
+        if (!transcriptElement) return;
+        const text = transcriptElement.innerText.trim();
 
-        const transcriptElement =
-            document.getElementById("transcript");
-
-
-        if (!transcriptElement) {
-            return;
-        }
-
-
-        const text =
-            transcriptElement.innerText.trim();
-
-
-        /* =====================================================
-           WORD COUNT
-        ===================================================== */
-
-        const words =
-            text
-                .split(/\s+/)
-                .filter(
-                    word => word.length > 0
-                );
-
-
-        const wordCountElement =
-            document.getElementById("word-count");
-
-
+        const words = text.split(/\s+/).filter(word => word.length > 0);
+        const wordCountElement = document.getElementById("word-count");
         if (wordCountElement) {
-
-            wordCountElement.innerText =
-                words.length;
-
+            wordCountElement.innerText = words.length;
         }
 
-
-        /* =====================================================
-           SENTENCE COUNT
-        ===================================================== */
-
-        const sentences =
-            text
-                .split(/[.!?।]+/)
-                .filter(
-                    sentence =>
-                        sentence.trim().length > 0
-                );
-
-
-        const sentenceCountElement =
-            document.getElementById(
-                "sentence-count"
-            );
-
-
+        const sentences = text.split(/[.!?।]+/).filter(sentence => sentence.trim().length > 0);
+        const sentenceCountElement = document.getElementById("sentence-count");
         if (sentenceCountElement) {
-
-            sentenceCountElement.innerText =
-                sentences.length;
-
+            sentenceCountElement.innerText = sentences.length;
         }
-
     }
-
-
-    /* =========================================================
-       RUN STATISTICS
-    ========================================================== */
 
     calculateStatistics();
 
 </script>
-
 
 </body>
 

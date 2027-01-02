@@ -144,26 +144,6 @@ ALLOWED_VIDEO_EXTENSIONS = {
 
 
 # ============================================================
-# NOTE (PHASE 4 - MULTI-USER ISOLATION)
-# ============================================================
-# Global latest_* variables were REMOVED to support
-# multi-user and multi-video isolation.
-#
-# Each video's result is now stored inside its own job:
-#
-#   processing_jobs[job_id]["result"] = {
-#       "source":        str,
-#       "transcript":    str,
-#       "cleaned_text":  str,
-#       "ai_result":     dict
-#   }
-#
-# All routes that need transcript / AI data MUST use
-# get_job(job_id) and read from job["result"].
-# ============================================================
-
-
-# ============================================================
 # BACKGROUND PROCESSING JOBS
 # ============================================================
 
@@ -230,9 +210,6 @@ def init_database():
     # --------------------------------------------------------
     # Phase-4b Module 5 — additive schema migration
     # Adds quiz_title + source_type columns.
-    # Safe: ALTER TABLE ADD COLUMN preserves all existing
-    # records. On subsequent startups the ALTER raises
-    # OperationalError ("duplicate column") which we ignore.
     # --------------------------------------------------------
 
     for column_name, column_type in [
@@ -245,7 +222,6 @@ def init_database():
                 f"ADD COLUMN {column_name} {column_type}"
             )
         except sqlite3.OperationalError:
-            # Column already exists — normal on subsequent starts
             pass
 
 
@@ -311,7 +287,6 @@ def create_processing_job():
 
             "source": "",
 
-            # Phase-4b Module 5 — quiz metadata
             "quiz_title": "",
             "video_id": "",
 
@@ -396,7 +371,7 @@ def get_job(job_id):
 
 
 # ============================================================
-# STORE JOB RESULT (job-scoped, replaces global latest_*)
+# STORE JOB RESULT (job-scoped)
 # ============================================================
 
 def set_job_result(
@@ -532,10 +507,6 @@ def process_transcript_background(
 
     try:
 
-        # ====================================================
-        # STEP 1 — VALIDATE TRANSCRIPT
-        # ====================================================
-
         if not transcript:
 
             raise Exception(
@@ -555,10 +526,6 @@ def process_transcript_background(
         print("TEXT CLEANING")
         print("=" * 60)
 
-
-        # ====================================================
-        # STEP 2 — SAVE TRANSCRIPT
-        # ====================================================
 
         transcript_filename = (
             f"transcript_{uuid.uuid4().hex}.txt"
@@ -587,10 +554,6 @@ def process_transcript_background(
         )
 
 
-        # ====================================================
-        # STEP 3 — CLEAN TEXT
-        # ====================================================
-
         cleaned = clean_text(
             transcript
         )
@@ -612,10 +575,6 @@ def process_transcript_background(
             message="Transcript cleaned. Preparing AI study material..."
         )
 
-
-        # ====================================================
-        # STEP 4 — AI PROCESSING
-        # ====================================================
 
         print()
         print("=" * 60)
@@ -648,10 +607,6 @@ def process_transcript_background(
         )
 
 
-        # ====================================================
-        # STEP 5 — NORMALIZE AI RESULT
-        # ====================================================
-
         ai_result.setdefault(
             "summary",
             ""
@@ -682,10 +637,6 @@ def process_transcript_background(
             {}
         )
 
-
-        # ====================================================
-        # QUIZ AVAILABILITY
-        # ====================================================
 
         quiz = ai_result.get(
             "quiz",
@@ -721,10 +672,6 @@ def process_transcript_background(
         )
 
 
-        # ====================================================
-        # STORE RESULT INSIDE THIS JOB (multi-user safe)
-        # ====================================================
-
         set_job_result(
             job_id,
             source=source,
@@ -734,13 +681,7 @@ def process_transcript_background(
         )
 
 
-        # ====================================================
         # Phase-4b Module 5 — resolve quiz_title
-        # Priority: filename (local) → AI top topic →
-        #           YouTube video_id → Live Lecture →
-        #           "Untitled Quiz"
-        # ====================================================
-
         with processing_jobs_lock:
 
             job = processing_jobs.get(job_id)
@@ -771,15 +712,10 @@ def process_transcript_background(
 
                         job["quiz_title"] = "Untitled Quiz"
 
-                # Freeze source_type for submit_quiz
                 job["source_type"] = job.get(
                     "source", "Unknown"
                 )
 
-
-        # ====================================================
-        # FINISH
-        # ====================================================
 
         update_job(
             job_id,
@@ -838,29 +774,16 @@ def process_video():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="Local Video",
-
-            transcript=(
-                "No video file was uploaded."
-            ),
-
+            transcript="No video file was uploaded.",
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
@@ -869,36 +792,19 @@ def process_video():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="Local Video",
-
-            transcript=(
-                "Please select a video file."
-            ),
-
+            transcript="Please select a video file.",
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
-
-    # ========================================================
-    # Phase-4b Module 6 — validate file extension
-    # ========================================================
 
     extension_check = os.path.splitext(
         file.filename
@@ -908,11 +814,8 @@ def process_video():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="Local Video",
-
             transcript=(
                 "Unsupported file type: '"
                 + (extension_check or "unknown")
@@ -920,30 +823,18 @@ def process_video():
                 "(MP4, MOV, AVI, MKV, WEBM, M4V, "
                 "WMV, FLV, MPEG, MPG, 3GP)."
             ),
-
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
 
     try:
-
-        # ====================================================
-        # UNIQUE FILE NAME
-        # ====================================================
 
         extension = os.path.splitext(
             file.filename
@@ -962,18 +853,10 @@ def process_video():
         )
 
 
-        # ====================================================
-        # SAVE VIDEO
-        # ====================================================
-
         file.save(
             video_path
         )
 
-
-        # ====================================================
-        # CREATE JOB
-        # ====================================================
 
         job_id = create_processing_job()
 
@@ -984,7 +867,6 @@ def process_video():
                 "source"
             ] = "Local Video"
 
-            # Phase-4b Module 5 — quiz title from filename
             processing_jobs[job_id][
                 "quiz_title"
             ] = (
@@ -993,29 +875,18 @@ def process_video():
             )
 
 
-        # ====================================================
-        # START BACKGROUND THREAD
-        # ====================================================
-
         thread = threading.Thread(
-
             target=process_local_video_background,
-
             args=(
                 job_id,
                 video_path
             ),
-
             daemon=True
         )
 
 
         thread.start()
 
-
-        # ====================================================
-        # REDIRECT TO PROCESSING PAGE
-        # ====================================================
 
         return redirect(
             url_for(
@@ -1035,30 +906,16 @@ def process_video():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="Local Video",
-
-            transcript=(
-                "Processing Error: "
-                + str(e)
-            ),
-
+            transcript="Processing Error: " + str(e),
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
@@ -1073,10 +930,6 @@ def process_local_video_background(
 ):
 
     try:
-
-        # ====================================================
-        # STEP 1 — AUDIO
-        # ====================================================
 
         update_job(
             job_id,
@@ -1107,10 +960,6 @@ def process_local_video_background(
         )
 
 
-        # ====================================================
-        # STEP 2 — WHISPER
-        # ====================================================
-
         update_job(
             job_id,
             progress=20,
@@ -1135,16 +984,9 @@ def process_local_video_background(
         )
 
 
-        # ====================================================
-        # STEP 3 — AI
-        # ====================================================
-
         process_transcript_background(
-
             job_id,
-
             transcript,
-
             "Local Video"
         )
 
@@ -1189,36 +1031,19 @@ def process_youtube():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="YouTube",
-
-            transcript=(
-                "Please enter a YouTube URL."
-            ),
-
+            transcript="Please enter a YouTube URL.",
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
-
-    # ========================================================
-    # Phase-4b Module 6 — validate YouTube URL
-    # ========================================================
 
     lower_url = url.lower()
 
@@ -1229,41 +1054,26 @@ def process_youtube():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="YouTube",
-
             transcript=(
                 "Please enter a valid YouTube URL "
                 "(for example, "
                 "https://www.youtube.com/watch?v=... "
                 "or https://youtu.be/...)."
             ),
-
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
 
     try:
-
-        # ====================================================
-        # CREATE JOB
-        # ====================================================
 
         job_id = create_processing_job()
 
@@ -1274,11 +1084,6 @@ def process_youtube():
                 "source"
             ] = "YouTube"
 
-
-        # ----------------------------------------------------
-        # Phase-4b Module 5 — extract YouTube video ID
-        # (used as fallback title if AI returns no topics)
-        # ----------------------------------------------------
 
         video_id_match = re.search(
             r"(?:v=|youtu\.be/|youtube\.com/embed/|shorts/)"
@@ -1298,29 +1103,18 @@ def process_youtube():
             ] = video_id
 
 
-        # ====================================================
-        # START BACKGROUND THREAD
-        # ====================================================
-
         thread = threading.Thread(
-
             target=process_youtube_background,
-
             args=(
                 job_id,
                 url
             ),
-
             daemon=True
         )
 
 
         thread.start()
 
-
-        # ====================================================
-        # PROCESSING PAGE
-        # ====================================================
 
         return redirect(
             url_for(
@@ -1340,30 +1134,16 @@ def process_youtube():
 
         return render_template(
             "result.html",
-
             job_id=None,
-
             source="YouTube",
-
-            transcript=(
-                "YouTube/Processing Error: "
-                + str(e)
-            ),
-
+            transcript="YouTube/Processing Error: " + str(e),
             cleaned_text="",
-
             summary="",
-
             key_points=[],
-
             topics=[],
-
             study_notes={},
-
             quiz=[],
-
             statistics={},
-
             quiz_available=False
         )
 
@@ -1389,10 +1169,6 @@ def process_youtube_background(
             url
         )
 
-
-        # ====================================================
-        # STEP 1 — DOWNLOAD AUDIO ONLY
-        # ====================================================
 
         update_job(
             job_id,
@@ -1425,10 +1201,6 @@ def process_youtube_background(
         )
 
 
-        # ====================================================
-        # STEP 2 — WHISPER
-        # ====================================================
-
         print()
         print(
             "STEP 2: Transcribing YouTube audio..."
@@ -1459,10 +1231,6 @@ def process_youtube_background(
         )
 
 
-        # ====================================================
-        # STEP 3 — AI
-        # ====================================================
-
         print()
         print(
             "STEP 3: Processing transcript with AI..."
@@ -1470,11 +1238,8 @@ def process_youtube_background(
 
 
         process_transcript_background(
-
             job_id,
-
             transcript,
-
             "YouTube"
         )
 
@@ -1567,9 +1332,6 @@ def live_upload():
         with processing_jobs_lock:
 
             processing_jobs[job_id]["source"] = "Live Lecture"
-
-            # quiz_title is left empty — process_transcript_background
-            # will fill it from AI topics, with "Live Lecture" fallback
 
 
         thread = threading.Thread(
@@ -1693,20 +1455,12 @@ def processing_status(job_id):
     if not job:
 
         return jsonify({
-
             "status": "error",
-
-            "message": (
-                "Processing job not found."
-            ),
-
+            "message": "Processing job not found.",
             "progress": 0
         }), 404
 
 
-    # Build the result URL inside this normal Flask request.
-    # Unlike the background thread, this function has an active
-    # request context, so url_for() is safe here.
     result_url = job.get(
         "result_url"
     )
@@ -1719,29 +1473,12 @@ def processing_status(job_id):
 
 
     return jsonify({
-
-        "status": job.get(
-            "status",
-            "processing"
-        ),
-
-        "progress": job.get(
-            "progress",
-            0
-        ),
-
-        "message": job.get(
-            "message",
-            ""
-        ),
-
+        "status": job.get("status", "processing"),
+        "progress": job.get("progress", 0),
+        "message": job.get("message", ""),
         "result_url": result_url,
-
-        "error": job.get(
-            "error"
-        )
+        "error": job.get("error")
     })
-
 
 
 # ============================================================
@@ -1777,32 +1514,19 @@ def result_page(job_id):
         )
 
 
-    # ========================================================
-    # JOB-SCOPED RESULT (no more globals)
-    # ========================================================
-
     result = job.get("result") or {}
 
     return render_result_page(
-
         job_id,
-
         result.get("source", ""),
-
         result.get("transcript", ""),
-
         result.get("cleaned_text", ""),
-
         result.get("ai_result", {}) or {}
     )
 
 
 # ============================================================
 # LEGACY /result ALIAS
-# ============================================================
-# Global latest_* state is gone, so the bare /result endpoint
-# can no longer render anything on its own. It only redirects
-# when a job_id query parameter is supplied.
 # ============================================================
 
 @app.route("/result")
@@ -1860,10 +1584,6 @@ def quiz_page(job_id):
     )
 
 
-    # ========================================================
-    # NO QUIZ
-    # ========================================================
-
     if (
         not quiz_available
         or
@@ -1895,10 +1615,6 @@ def quiz_page(job_id):
 )
 def submit_quiz(job_id):
 
-    # --------------------------------------------------------
-    # LOAD JOB & QUIZ (job-scoped, no globals)
-    # --------------------------------------------------------
-
     job = get_job(job_id)
 
     if (not job) or job.get("status") != "complete":
@@ -1913,10 +1629,6 @@ def submit_quiz(job_id):
     if not isinstance(quiz_data, list) or not quiz_data:
         return "No quiz is available for this video.", 400
 
-    # --------------------------------------------------------
-    # STUDENT INFORMATION
-    # --------------------------------------------------------
-
     name = request.form.get("name", "").strip()
     branch = request.form.get("branch", "").strip()
     roll_no = request.form.get("roll_no", "").strip()
@@ -1924,10 +1636,6 @@ def submit_quiz(job_id):
 
     if not all([name, branch, roll_no, year_sem]):
         return "Please fill in all student information fields.", 400
-
-    # --------------------------------------------------------
-    # CALCULATE QUIZ RESULT
-    # --------------------------------------------------------
 
     marks = 0
     total_questions = len(quiz_data)
@@ -1947,7 +1655,6 @@ def submit_quiz(job_id):
         if not isinstance(options, list):
             options = []
 
-        # Get the correct answer
         correct_answer = question.get(
             "answer",
             question.get("correct_answer", "")
@@ -1955,7 +1662,6 @@ def submit_quiz(job_id):
 
         correct_answer = str(correct_answer).strip()
 
-        # Support answers represented as A, B, C or D
         answer_letter = correct_answer.upper()
 
         if answer_letter in ["A", "B", "C", "D"]:
@@ -1965,10 +1671,6 @@ def submit_quiz(job_id):
                 correct_answer = str(
                     options[option_index]
                 ).strip()
-
-        # ----------------------------------------------------
-        # VALIDATE SELECTED OPTION
-        # ----------------------------------------------------
 
         valid_selected = ""
 
@@ -1980,10 +1682,6 @@ def submit_quiz(job_id):
                     valid_selected = option_text
                     break
 
-        # ----------------------------------------------------
-        # CHECK ANSWER
-        # ----------------------------------------------------
-
         is_correct = (
             bool(valid_selected)
             and bool(correct_answer)
@@ -1993,7 +1691,6 @@ def submit_quiz(job_id):
         if is_correct:
             marks += 1
 
-        # Separate unanswered, correct and incorrect answers
         if not valid_selected:
             status = "not_answered"
         elif is_correct:
@@ -2001,31 +1698,17 @@ def submit_quiz(job_id):
         else:
             status = "incorrect"
 
-        # ----------------------------------------------------
-        # STORE QUESTION REVIEW DATA
-        # ----------------------------------------------------
-
         question_results.append({
             "question": question.get("question", ""),
-
             "options": options,
-
             "user_answer": valid_selected,
             "selected_answer": valid_selected,
-
             "answer": correct_answer,
             "correct_answer": correct_answer,
-
             "is_correct": is_correct,
             "status": status,
-
-            # Phase-4b Module 4 — explanation from AI
             "explanation": question.get("explanation", "")
         })
-
-    # --------------------------------------------------------
-    # Phase-4b Module 5 — read quiz metadata for the DB record
-    # --------------------------------------------------------
 
     job_meta = get_job(job_id) or {}
 
@@ -2033,7 +1716,6 @@ def submit_quiz(job_id):
         job_meta.get("quiz_title", "") or ""
     ).strip()
 
-    # Safety fallback — try AI top topic if title empty
     if not quiz_title_to_save:
 
         ai_topics = (
@@ -2059,10 +1741,6 @@ def submit_quiz(job_id):
         or ""
     ).strip()
 
-
-    # --------------------------------------------------------
-    # SAVE RESULT TO SQLITE DATABASE
-    # --------------------------------------------------------
 
     submitted_at = datetime.now().strftime(
         "%Y-%m-%d %H:%M:%S"
@@ -2102,10 +1780,6 @@ def submit_quiz(job_id):
         print("Database error:", error)
         return "Unable to save quiz result. Please try again.", 500
 
-    # --------------------------------------------------------
-    # DISPLAY RESULT
-    # --------------------------------------------------------
-
     print("=" * 50)
     print("QUIZ RESULT SAVED")
     print("Name:", name)
@@ -2120,23 +1794,15 @@ def submit_quiz(job_id):
 
     return render_template(
         "quiz_result.html",
-
-        # Job context (needed by quiz_result.html links)
         job_id=job_id,
-
-        # Student details
         name=name,
         branch=branch,
         roll_no=roll_no,
         year_sem=year_sem,
-
-        # Score details
         marks=marks,
         total_questions=total_questions,
         score=marks,
         total=total_questions,
-
-        # Answer review
         questions=question_results,
         question_results=question_results
     )
@@ -2144,10 +1810,6 @@ def submit_quiz(job_id):
 
 # ============================================================
 # DOWNLOAD WORD (job-scoped)
-#
-# Supports BOTH:
-# GET  -> result.html button (now via /download_word/<job_id>)
-# POST -> legacy form-based download (still accepted)
 # ============================================================
 
 @app.route(
@@ -2155,10 +1817,6 @@ def submit_quiz(job_id):
     methods=["GET", "POST"]
 )
 def download_word(job_id):
-
-    # ========================================================
-    # LOAD JOB RESULT (job-scoped)
-    # ========================================================
 
     job = get_job(job_id)
 
@@ -2176,9 +1834,7 @@ def download_word(job_id):
 
     if not transcript:
 
-        return (
-            "No transcript available."
-        )
+        return "No transcript available."
 
 
     try:
@@ -2221,10 +1877,6 @@ def download_word(job_id):
                 )
 
 
-        # ====================================================
-        # CLEANED TEXT
-        # ====================================================
-
         if cleaned_text:
 
             document.add_heading(
@@ -2236,10 +1888,6 @@ def download_word(job_id):
                 cleaned_text
             )
 
-
-        # ====================================================
-        # SUMMARY
-        # ====================================================
 
         summary = ai_result.get(
             "summary",
@@ -2258,10 +1906,6 @@ def download_word(job_id):
                 summary
             )
 
-
-        # ====================================================
-        # KEY POINTS
-        # ====================================================
 
         key_points = ai_result.get(
             "key_points",
@@ -2285,10 +1929,6 @@ def download_word(job_id):
                 )
 
 
-        # ====================================================
-        # TOPICS
-        # ====================================================
-
         topics = ai_result.get(
             "topics",
             []
@@ -2310,10 +1950,6 @@ def download_word(job_id):
                     style="List Bullet"
                 )
 
-
-        # ====================================================
-        # STUDY NOTES
-        # ====================================================
 
         study_notes = ai_result.get(
             "study_notes",
@@ -2501,10 +2137,6 @@ def download_word(job_id):
                     )
 
 
-        # ====================================================
-        # QUIZ
-        # ====================================================
-
         quiz = ai_result.get(
             "quiz",
             []
@@ -2570,10 +2202,6 @@ def download_word(job_id):
         )
 
 
-        # ----------------------------------------------------
-        # Phase-4b Module 6 — verify file exists & non-empty
-        # ----------------------------------------------------
-
         if (
             not os.path.exists(file_path)
             or os.path.getsize(file_path) == 0
@@ -2586,14 +2214,9 @@ def download_word(job_id):
 
 
         return send_file(
-
             file_path,
-
             as_attachment=True,
-
-            download_name=(
-                "AI_Video_Study_Assistant.docx"
-            )
+            download_name="AI_Video_Study_Assistant.docx"
         )
 
 
@@ -2607,8 +2230,6 @@ def download_word(job_id):
 
 # ============================================================
 # DOWNLOAD PDF (job-scoped)
-#
-# Supports GET and POST
 # ============================================================
 
 @app.route(
@@ -2616,10 +2237,6 @@ def download_word(job_id):
     methods=["GET", "POST"]
 )
 def download_pdf(job_id):
-
-    # ========================================================
-    # LOAD JOB RESULT (job-scoped)
-    # ========================================================
 
     job = get_job(job_id)
 
@@ -2637,9 +2254,7 @@ def download_pdf(job_id):
 
     if not transcript:
 
-        return (
-            "No transcript available."
-        )
+        return "No transcript available."
 
 
     try:
@@ -2667,10 +2282,6 @@ def download_pdf(job_id):
         story = []
 
 
-        # ====================================================
-        # TITLE
-        # ====================================================
-
         story.append(
             Paragraph(
                 "AI Video Study Assistant",
@@ -2680,16 +2291,9 @@ def download_pdf(job_id):
 
 
         story.append(
-            Spacer(
-                1,
-                15
-            )
+            Spacer(1, 15)
         )
 
-
-        # ====================================================
-        # TRANSCRIPT
-        # ====================================================
 
         story.append(
             Paragraph(
@@ -2700,16 +2304,11 @@ def download_pdf(job_id):
 
 
         story.append(
-            Spacer(
-                1,
-                10
-            )
+            Spacer(1, 10)
         )
 
 
-        for paragraph in transcript.split(
-            "\n"
-        ):
+        for paragraph in transcript.split("\n"):
 
             if paragraph.strip():
 
@@ -2727,24 +2326,14 @@ def download_pdf(job_id):
 
 
                 story.append(
-                    Spacer(
-                        1,
-                        6
-                    )
+                    Spacer(1, 6)
                 )
 
-
-        # ====================================================
-        # CLEANED TEXT
-        # ====================================================
 
         if cleaned_text:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -2772,23 +2361,13 @@ def download_pdf(job_id):
             )
 
 
-        # ====================================================
-        # SUMMARY
-        # ====================================================
-
-        summary = ai_result.get(
-            "summary",
-            ""
-        )
+        summary = ai_result.get("summary", "")
 
 
         if summary:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -2802,34 +2381,19 @@ def download_pdf(job_id):
 
             story.append(
                 Paragraph(
-                    escape(
-                        str(summary)
-                    ).replace(
-                        "\n",
-                        "<br/>"
-                    ),
+                    escape(str(summary)).replace("\n", "<br/>"),
                     styles["BodyText"]
                 )
             )
 
 
-        # ====================================================
-        # KEY POINTS
-        # ====================================================
-
-        key_points = ai_result.get(
-            "key_points",
-            []
-        )
+        key_points = ai_result.get("key_points", [])
 
 
         if key_points:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -2845,33 +2409,19 @@ def download_pdf(job_id):
 
                 story.append(
                     Paragraph(
-                        "• "
-                        +
-                        escape(
-                            str(point)
-                        ),
+                        "• " + escape(str(point)),
                         styles["BodyText"]
                     )
                 )
 
 
-        # ====================================================
-        # TOPICS
-        # ====================================================
-
-        topics = ai_result.get(
-            "topics",
-            []
-        )
+        topics = ai_result.get("topics", [])
 
 
         if topics:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -2887,33 +2437,19 @@ def download_pdf(job_id):
 
                 story.append(
                     Paragraph(
-                        "• "
-                        +
-                        escape(
-                            str(topic)
-                        ),
+                        "• " + escape(str(topic)),
                         styles["BodyText"]
                     )
                 )
 
 
-        # ====================================================
-        # STUDY NOTES
-        # ====================================================
-
-        study_notes = ai_result.get(
-            "study_notes",
-            {}
-        )
+        study_notes = ai_result.get("study_notes", {})
 
 
         if study_notes:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -2925,10 +2461,7 @@ def download_pdf(job_id):
             )
 
 
-            overview = study_notes.get(
-                "overview",
-                ""
-            )
+            overview = study_notes.get("overview", "")
 
 
             if overview:
@@ -2943,71 +2476,20 @@ def download_pdf(job_id):
 
                 story.append(
                     Paragraph(
-                        escape(
-                            str(overview)
-                        ),
+                        escape(str(overview)),
                         styles["BodyText"]
                     )
                 )
 
 
             sections = [
-
-                (
-                    "Definitions",
-                    study_notes.get(
-                        "definitions",
-                        []
-                    )
-                ),
-
-                (
-                    "Main Concepts",
-                    study_notes.get(
-                        "concepts",
-                        []
-                    )
-                ),
-
-                (
-                    "Types / Classification",
-                    study_notes.get(
-                        "types",
-                        []
-                    )
-                ),
-
-                (
-                    "Examples",
-                    study_notes.get(
-                        "examples",
-                        []
-                    )
-                ),
-
-                (
-                    "Important Points",
-                    study_notes.get(
-                        "important_points",
-                        []
-                    )
-                ),
-
-                (
-                    "Important Terms",
-                    study_notes.get(
-                        "important_terms",
-                        []
-                    )
-                ),
-
-                (
-                    "Quick Revision",
-                    study_notes.get(
-                        "quick_revision",
-                        []
-                    )
-                )
+                ("Definitions", study_notes.get("definitions", [])),
+                ("Main Concepts", study_notes.get("concepts", [])),
+                ("Types / Classification", study_notes.get("types", [])),
+                ("Examples", study_notes.get("examples", [])),
+                ("Important Points", study_notes.get("important_points", [])),
+                ("Important Terms", study_notes.get("important_terms", [])),
+                ("Quick Revision", study_notes.get("quick_revision", []))
             ]
 
 
@@ -3030,33 +2512,19 @@ def download_pdf(job_id):
 
                     story.append(
                         Paragraph(
-                            "• "
-                            +
-                            escape(
-                                str(item)
-                            ),
+                            "• " + escape(str(item)),
                             styles["BodyText"]
                         )
                     )
 
 
-        # ====================================================
-        # QUIZ
-        # ====================================================
-
-        quiz = ai_result.get(
-            "quiz",
-            []
-        )
+        quiz = ai_result.get("quiz", [])
 
 
         if quiz:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -3068,50 +2536,29 @@ def download_pdf(job_id):
             )
 
 
-            for index, question in enumerate(
-                quiz,
-                start=1
-            ):
+            for index, question in enumerate(quiz, start=1):
 
                 question_text = escape(
-                    str(
-                        question.get(
-                            "question",
-                            ""
-                        )
-                    )
+                    str(question.get("question", ""))
                 )
 
 
                 story.append(
                     Paragraph(
-                        f"<b>{index}. "
-                        +
-                        question_text
-                        +
-                        "</b>",
+                        f"<b>{index}. {question_text}</b>",
                         styles["BodyText"]
                     )
                 )
 
 
-                options = question.get(
-                    "options",
-                    []
-                )
+                options = question.get("options", [])
 
 
-                for option_index, option in enumerate(
-                    options
-                ):
+                for option_index, option in enumerate(options):
 
                     story.append(
                         Paragraph(
-                            f"{chr(65 + option_index)}. "
-                            +
-                            escape(
-                                str(option)
-                            ),
+                            f"{chr(65 + option_index)}. " + escape(str(option)),
                             styles["BodyText"]
                         )
                     )
@@ -3119,46 +2566,24 @@ def download_pdf(job_id):
 
                 story.append(
                     Paragraph(
-                        "<b>Answer:</b> "
-                        +
-                        escape(
-                            str(
-                                question.get(
-                                    "answer",
-                                    ""
-                                )
-                            )
-                        ),
+                        "<b>Answer:</b> " + escape(str(question.get("answer", ""))),
                         styles["BodyText"]
                     )
                 )
 
 
                 story.append(
-                    Spacer(
-                        1,
-                        8
-                    )
+                    Spacer(1, 8)
                 )
 
 
-        # ====================================================
-        # STATISTICS
-        # ====================================================
-
-        statistics = ai_result.get(
-            "statistics",
-            {}
-        )
+        statistics = ai_result.get("statistics", {})
 
 
         if statistics:
 
             story.append(
-                Spacer(
-                    1,
-                    15
-                )
+                Spacer(1, 15)
             )
 
 
@@ -3172,14 +2597,7 @@ def download_pdf(job_id):
 
             story.append(
                 Paragraph(
-                    "Word Count: "
-                    +
-                    str(
-                        statistics.get(
-                            "word_count",
-                            0
-                        )
-                    ),
+                    "Word Count: " + str(statistics.get("word_count", 0)),
                     styles["BodyText"]
                 )
             )
@@ -3187,14 +2605,7 @@ def download_pdf(job_id):
 
             story.append(
                 Paragraph(
-                    "Sentence Count: "
-                    +
-                    str(
-                        statistics.get(
-                            "sentence_count",
-                            0
-                        )
-                    ),
+                    "Sentence Count: " + str(statistics.get("sentence_count", 0)),
                     styles["BodyText"]
                 )
             )
@@ -3202,14 +2613,7 @@ def download_pdf(job_id):
 
             story.append(
                 Paragraph(
-                    "Unique Word Count: "
-                    +
-                    str(
-                        statistics.get(
-                            "unique_word_count",
-                            0
-                        )
-                    ),
+                    "Unique Word Count: " + str(statistics.get("unique_word_count", 0)),
                     styles["BodyText"]
                 )
             )
@@ -3218,32 +2622,15 @@ def download_pdf(job_id):
             story.append(
                 Paragraph(
                     "Estimated Reading Time: "
-                    +
-                    str(
-                        statistics.get(
-                            "reading_time_minutes",
-                            0
-                        )
-                    )
-                    +
-                    " minutes",
+                    + str(statistics.get("reading_time_minutes", 0))
+                    + " minutes",
                     styles["BodyText"]
                 )
             )
 
 
-        # ====================================================
-        # BUILD PDF
-        # ====================================================
+        document.build(story)
 
-        document.build(
-            story
-        )
-
-
-        # ----------------------------------------------------
-        # Phase-4b Module 6 — verify file exists & non-empty
-        # ----------------------------------------------------
 
         if (
             not os.path.exists(file_path)
@@ -3257,14 +2644,9 @@ def download_pdf(job_id):
 
 
         return send_file(
-
             file_path,
-
             as_attachment=True,
-
-            download_name=(
-                "AI_Video_Study_Assistant.pdf"
-            )
+            download_name="AI_Video_Study_Assistant.pdf"
         )
 
 
@@ -3286,24 +2668,14 @@ def download_pdf(job_id):
 )
 def admin_login():
 
-    # ========================================================
-    # ALREADY LOGGED IN
-    # ========================================================
-
     if session.get(
         "admin_logged_in"
     ):
 
         return redirect(
-            url_for(
-                "quiz_results"
-            )
+            url_for("quiz_results")
         )
 
-
-    # ========================================================
-    # LOGIN
-    # ========================================================
 
     if request.method == "POST":
 
@@ -3333,9 +2705,7 @@ def admin_login():
             FROM admin
             WHERE username = ?
             """,
-            (
-                username,
-            )
+            (username,)
         )
 
 
@@ -3344,10 +2714,6 @@ def admin_login():
 
         connection.close()
 
-
-        # ====================================================
-        # CHECK
-        # ====================================================
 
         if (
             admin
@@ -3358,28 +2724,18 @@ def admin_login():
             )
         ):
 
-            session[
-                "admin_logged_in"
-            ] = True
+            session["admin_logged_in"] = True
 
-
-            session[
-                "admin_username"
-            ] = admin[0]
-
+            session["admin_username"] = admin[0]
 
             return redirect(
-                url_for(
-                    "quiz_results"
-                )
+                url_for("quiz_results")
             )
 
 
         return render_template(
             "admin_login.html",
-            error=(
-                "Invalid username or password."
-            )
+            error="Invalid username or password."
         )
 
 
@@ -3397,24 +2753,14 @@ def admin_login():
 )
 def quiz_results():
 
-    # ========================================================
-    # PROTECT DASHBOARD
-    # ========================================================
-
     if not session.get(
         "admin_logged_in"
     ):
 
         return redirect(
-            url_for(
-                "admin_login"
-            )
+            url_for("admin_login")
         )
 
-
-    # ========================================================
-    # GET RESULTS
-    # ========================================================
 
     connection = sqlite3.connect(
         DATABASE
@@ -3439,10 +2785,6 @@ def quiz_results():
 
     connection.close()
 
-
-    # ========================================================
-    # Phase-4b Module 5 — dashboard aggregates
-    # ========================================================
 
     total_attempts = len(results)
 
@@ -3477,8 +2819,6 @@ def quiz_results():
         pass_rate = 0
 
 
-    # Distinct branches + quiz titles for filter dropdowns.
-    # Guard against NULL (legacy rows pre-migration).
     branches = sorted({
         str(r["branch"])
         for r in results
@@ -3492,28 +2832,63 @@ def quiz_results():
     })
 
 
-    # ========================================================
-    # DASHBOARD
-    # ========================================================
-
     return render_template(
-
         "admin_dashboard.html",
-
         results=results,
-
-        admin_username=session.get(
-            "admin_username",
-            "Admin"
-        ),
-
-        # Phase-4b Module 5 additions
+        admin_username=session.get("admin_username", "Admin"),
         unique_students=unique_students,
         total_attempts=total_attempts,
         average_percentage=average_percentage,
         pass_rate=pass_rate,
         branches=branches,
         quiz_titles=quiz_titles
+    )
+
+
+# ============================================================
+# DELETE QUIZ RECORD (Option C)
+# ============================================================
+
+@app.route(
+    "/delete_quiz_result/<int:result_id>",
+    methods=["POST"]
+)
+def delete_quiz_result(result_id):
+
+    if not session.get("admin_logged_in"):
+        return redirect(url_for("admin_login"))
+
+    try:
+
+        with sqlite3.connect(DATABASE) as connection:
+
+            cursor = connection.cursor()
+
+            cursor.execute(
+                "DELETE FROM quiz_results WHERE id = ?",
+                (result_id,)
+            )
+
+            deleted_rows = cursor.rowcount
+
+            connection.commit()
+
+    except sqlite3.Error as error:
+
+        print("Delete error:", error)
+
+        return "Unable to delete record. Please try again.", 500
+
+    if deleted_rows == 0:
+
+        print(f"Delete requested for #{result_id} — no such record.")
+
+        return redirect(url_for("quiz_results"))
+
+    print(f"Deleted quiz record #{result_id}.")
+
+    return redirect(
+        url_for("quiz_results", deleted=result_id)
     )
 
 
@@ -3528,11 +2903,8 @@ def admin_logout():
 
     session.clear()
 
-
     return redirect(
-        url_for(
-            "admin_login"
-        )
+        url_for("admin_login")
     )
 
 
@@ -3549,10 +2921,7 @@ def processing_jobs_debug():
         "admin_logged_in"
     ):
 
-        return (
-            "Unauthorized",
-            401
-        )
+        return "Unauthorized", 401
 
 
     with processing_jobs_lock:
@@ -3563,7 +2932,7 @@ def processing_jobs_debug():
 
 
 # ============================================================
-# FAVICON ROUTE (Phase-4b Module 6)
+# FAVICON ROUTE
 # ============================================================
 
 @app.route("/favicon.ico")
@@ -3573,12 +2942,10 @@ def favicon():
 
 
 # ============================================================
-# ERROR HANDLERS  (Phase-4b Module 6)
+# ERROR HANDLERS
 # ============================================================
 
-@app.errorhandler(
-    413
-)
+@app.errorhandler(413)
 def request_entity_too_large(error):
 
     return (
@@ -3658,67 +3025,25 @@ def internal_server_error(error):
 if __name__ == "__main__":
 
     print()
-
     print("=" * 60)
-
-    print(
-        "AI VIDEO STUDY ASSISTANT"
-    )
-
+    print("AI VIDEO STUDY ASSISTANT")
     print("=" * 60)
-
-    print(
-        "Application starting..."
-    )
-
+    print("Application starting...")
     print()
-
-    print(
-        "Main Page:"
-    )
-
-    print(
-        "http://127.0.0.1:5000/"
-    )
-
+    print("Main Page:")
+    print("http://127.0.0.1:5000/")
     print()
-
-    print(
-        "Admin Login:"
-    )
-
-    print(
-        "http://127.0.0.1:5000/admin/login"
-    )
-
+    print("Admin Login:")
+    print("http://127.0.0.1:5000/admin/login")
     print()
-
-    print(
-        "Admin Dashboard:"
-    )
-
-    print(
-        "http://127.0.0.1:5000/quiz_results"
-    )
-
+    print("Admin Dashboard:")
+    print("http://127.0.0.1:5000/quiz_results")
     print()
-
-    print(
-        "Default Admin:"
-    )
-
-    print(
-        "Username: admin"
-    )
-
-    print(
-        "Password: admin123"
-    )
-
+    print("Default Admin:")
+    print("Username: admin")
+    print("Password: admin123")
     print("=" * 60)
-
     print()
-
 
     app.run(
         host="127.0.0.1",

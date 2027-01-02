@@ -5,20 +5,8 @@ import os
 # ============================================================
 # .ENV LOADING (safe — no dependency required)
 # ============================================================
-# Loads GROQ_API_KEY (and any other vars) from project-root
-# ".env". If python-dotenv is installed, uses it; otherwise
-# falls back to a minimal manual reader. Never raises.
-# ============================================================
 
 def _load_env_file():
-    """
-    Minimal .env file reader — zero external dependencies.
-
-    Reads KEY=VALUE lines from the project-root .env into
-    os.environ. Existing environment variables are NOT
-    overwritten. Lines starting with '#' are ignored.
-    Surrounding quotes on values are stripped.
-    """
     env_path = os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
         ".env"
@@ -42,7 +30,6 @@ def _load_env_file():
                 key = key.strip()
                 value = value.strip()
 
-                # Strip surrounding quotes
                 if (
                     len(value) >= 2
                     and value[0] in ('"', "'")
@@ -53,7 +40,6 @@ def _load_env_file():
                 if key and key not in os.environ:
                     os.environ[key] = value
     except Exception:
-        # Never crash on .env parse issues
         pass
 
 
@@ -67,17 +53,28 @@ except ImportError:
 # ============================================================
 # GROQ CONFIGURATION
 # ============================================================
-# Primary transcription path — Groq Whisper API (free tier).
-# Falls back automatically to local Whisper on any failure.
-# ============================================================
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 
-GROQ_MODEL = "whisper-large-v3-turbo"
+# Phase-4b — switched from whisper-large-v3-turbo to the full
+# whisper-large-v3 model. Free on Groq's Free Plan, better accuracy
+# for code-switched Hindi/English and fewer hallucination loops.
+GROQ_MODEL = "whisper-large-v3"
 
 GROQ_TIMEOUT_SECONDS = 30
 
 GROQ_MAX_FILE_SIZE_MB = 25
+
+# Phase-4b — bilingual prompt to guide Whisper's style and
+# punctuation. Does NOT force one script for Hinglish (Whisper
+# still transcribes phonetically) but reduces repetition loops
+# and improves Devanagari usage for Hindi words.
+GROQ_PROMPT = (
+    "Hindi-English educational or meditation lecture. "
+    "Transcribe accurately. Use Devanagari script for Hindi "
+    "and Latin script for English words. Do not invent words "
+    "or repeat phrases during silence."
+)
 
 
 # ============================================================
@@ -93,9 +90,7 @@ except ImportError:
 
 
 # ============================================================
-# LOCAL WHISPER MODEL
-# ============================================================
-# Loaded once at import — kept exactly as it was before.
+# LOCAL WHISPER MODEL (fallback — unchanged)
 # ============================================================
 
 print("Loading Whisper model...")
@@ -132,9 +127,6 @@ else:
 # ============================================================
 
 def _file_size_mb(path):
-    """
-    Return file size in megabytes, or None if unavailable.
-    """
     try:
         return os.path.getsize(path) / (1024 * 1024)
     except OSError:
@@ -144,40 +136,15 @@ def _file_size_mb(path):
 # ============================================================
 # GROQ TRANSCRIPTION (primary)
 # ============================================================
-# Returns transcript string on success, None on ANY failure.
-# Never raises — the caller falls back to local Whisper.
-# ============================================================
 
 def _transcribe_with_groq(audio_path):
-    """
-    Try Groq Whisper API.
-
-    Returns:
-        str   — transcript on success
-        None  — on any failure (missing key, SDK missing,
-                file too large, rate limit, network error,
-                timeout, auth error, empty result)
-    """
-
-    # --------------------------------------------------------
-    # GUARD 1 — API key configured?
-    # --------------------------------------------------------
-
     if not GROQ_API_KEY:
         print("Groq: no API key — skipping cloud path.")
         return None
 
-    # --------------------------------------------------------
-    # GUARD 2 — SDK installed?
-    # --------------------------------------------------------
-
     if not GROQ_SDK_AVAILABLE:
         print("Groq: SDK not installed — skipping cloud path.")
         return None
-
-    # --------------------------------------------------------
-    # GUARD 3 — File size within Groq's 25 MB limit?
-    # --------------------------------------------------------
 
     size_mb = _file_size_mb(audio_path)
 
@@ -196,10 +163,6 @@ def _transcribe_with_groq(audio_path):
         )
         return None
 
-    # --------------------------------------------------------
-    # CALL GROQ
-    # --------------------------------------------------------
-
     try:
         print(
             f"Groq: sending audio ({size_mb:.1f} MB) "
@@ -216,6 +179,7 @@ def _transcribe_with_groq(audio_path):
             response = client.audio.transcriptions.create(
                 model=GROQ_MODEL,
                 file=audio_file,
+                prompt=GROQ_PROMPT,
             )
 
         text = (getattr(response, "text", "") or "").strip()
@@ -234,51 +198,23 @@ def _transcribe_with_groq(audio_path):
 # ============================================================
 # LOCAL WHISPER TRANSCRIPTION (fallback — unchanged)
 # ============================================================
-# This is your existing logic, byte-for-byte. Any change here
-# would alter the fallback path behavior — do not touch.
-# ============================================================
 
 def _transcribe_local(audio_path):
-    """
-    Local Whisper transcription (fallback path).
-    """
-
     print("----------------------------------------")
     print("Starting Whisper transcription...")
     print(f"Audio: {audio_path}")
     print("----------------------------------------")
 
     try:
-
-        # Load audio through Whisper
         audio = whisper.load_audio(audio_path)
-
-        # Force a consistent 30-second padded audio representation
         audio = whisper.pad_or_trim(audio)
+        mel = whisper.log_mel_spectrogram(audio).to(model.device)
 
-        # Make log-Mel spectrogram
-        mel = whisper.log_mel_spectrogram(
-            audio
-        ).to(model.device)
+        _, probabilities = model.detect_language(mel)
+        detected_language = max(probabilities, key=probabilities.get)
 
-        # Detect language
-        _, probabilities = model.detect_language(
-            mel
-        )
+        print(f"Detected language: {detected_language}")
 
-        detected_language = max(
-            probabilities,
-            key=probabilities.get
-        )
-
-        print(
-            f"Detected language: {detected_language}"
-        )
-
-        # Transcribe the COMPLETE audio.
-        #
-        # Do not force English.
-        # This preserves the spoken language.
         result = model.transcribe(
             audio_path,
             language=detected_language,
@@ -289,74 +225,34 @@ def _transcribe_local(audio_path):
             condition_on_previous_text=False
         )
 
-        transcript = result.get(
-            "text",
-            ""
-        ).strip()
+        transcript = result.get("text", "").strip()
 
         if not transcript:
-            raise RuntimeError(
-                "Whisper returned an empty transcript."
-            )
+            raise RuntimeError("Whisper returned an empty transcript.")
 
         print("----------------------------------------")
         print("Transcription completed.")
-        print(
-            f"Detected language: {detected_language}"
-        )
+        print(f"Detected language: {detected_language}")
         print("----------------------------------------")
 
         return transcript
 
     except Exception as e:
-
         print("----------------------------------------")
         print("Whisper Error:", e)
         print("----------------------------------------")
-
-        raise RuntimeError(
-            f"Transcription failed: {e}"
-        )
+        raise RuntimeError(f"Transcription failed: {e}")
 
 
 # ============================================================
 # MAIN ENTRY POINT (signature unchanged)
 # ============================================================
-# Orchestrator:
-#   1. Validate path
-#   2. Try Groq (primary)
-#   3. Fall back to local Whisper on any failure
-#
-# Same signature as before — app.py needs ZERO edits.
-# ============================================================
 
 def transcribe_audio(audio_path):
-    """
-    Transcribe an audio file.
-
-    Primary:  Groq Whisper API (fast, accurate, free tier)
-    Fallback: Local Whisper (offline, always available)
-
-    Returns:
-        str  — transcript text
-
-    Raises:
-        FileNotFoundError — if audio_path does not exist
-        RuntimeError      — if BOTH Groq and local Whisper fail
-    """
-
-    # --------------------------------------------------------
-    # VALIDATE PATH
-    # --------------------------------------------------------
-
     if not os.path.exists(audio_path):
         raise FileNotFoundError(
             f"Audio file not found: {audio_path}"
         )
-
-    # --------------------------------------------------------
-    # PRIMARY — GROQ
-    # --------------------------------------------------------
 
     print("----------------------------------------")
     print("Trying Groq Whisper (cloud)...")
@@ -370,10 +266,6 @@ def transcribe_audio(audio_path):
         print("Groq transcription completed.")
         print("----------------------------------------")
         return transcript
-
-    # --------------------------------------------------------
-    # FALLBACK — LOCAL WHISPER
-    # --------------------------------------------------------
 
     print("----------------------------------------")
     print("Groq unavailable or failed.")

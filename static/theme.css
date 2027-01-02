@@ -536,3 +536,48 @@
     border-color: rgba(22, 163, 74, 0.45) !important;
     color: #0f172a !important;
 }
+
+/* ------------------------------------------------------------
+   SOURCE BADGES — admin dashboard (Option B)
+   ------------------------------------------------------------ */
+
+[data-theme="light"] .source-badge.source-local {
+    background: rgba(22, 163, 74, 0.10) !important;
+    color: #166534 !important;
+    border-color: rgba(22, 163, 74, 0.30) !important;
+}
+[data-theme="light"] .source-badge.source-youtube {
+    background: rgba(220, 38, 38, 0.10) !important;
+    color: #991b1b !important;
+    border-color: rgba(220, 38, 38, 0.30) !important;
+}
+[data-theme="light"] .source-badge.source-live {
+    background: rgba(99, 102, 241, 0.10) !important;
+    color: #3730a3 !important;
+    border-color: rgba(99, 102, 241, 0.30) !important;
+}
+[data-theme="light"] .source-badge.source-legacy {
+    background: rgba(100, 116, 139, 0.15) !important;
+    color: #475569 !important;
+    border-color: rgba(100, 116, 139, 0.30) !important;
+}
+
+/* ------------------------------------------------------------
+   DELETE BUTTON + FLASH BANNER — admin dashboard (Option C)
+   ------------------------------------------------------------ */
+
+[data-theme="light"] .delete-btn {
+    background: rgba(239, 68, 68, 0.08) !important;
+    color: #b91c1c !important;
+    border-color: rgba(239, 68, 68, 0.25) !important;
+}
+[data-theme="light"] .delete-btn:hover {
+    background: rgba(239, 68, 68, 0.15) !important;
+    border-color: rgba(239, 68, 68, 0.40) !important;
+}
+
+[data-theme="light"] .flash-success {
+    background: rgba(22, 163, 74, 0.10) !important;
+    border-color: rgba(22, 163, 74, 0.30) !important;
+    color: #166534 !important;
+}
